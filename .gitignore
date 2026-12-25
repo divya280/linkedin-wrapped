@@ -1,0 +1,9 @@
+# Personal LinkedIn exports: never commit these
+*.xlsx
+*.csv
+*.zip
+
+node_modules/
+dist/
+dist-extension/
+.env*
