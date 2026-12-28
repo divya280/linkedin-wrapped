@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LinkedIn Wrapped</title>
+  <meta name="description" content="Turn your year on LinkedIn into cards you can share. Runs entirely in your browser.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <form id="form" autocomplete="off">
+      <h1>LinkedIn Wrapped</h1>
+      <p class="lead">Type in what you know. Your cards update as you go, and blanks are skipped.</p>
+
+      <div class="pair">
+        <label>Your name <input name="name" maxlength="40"></label>
+        <label>Year <select name="year"></select></label>
+      </div>
+
+      <fieldset>
+        <legend>Your numbers</legend>
+        <p class="hint">Find these on your <a href="https://www.linkedin.com/dashboard/" target="_blank" rel="noopener">LinkedIn dashboard</a>.</p>
+        <div class="pair">
+          <label>Post impressions <input name="impressions" inputmode="numeric"></label>
+          <label>New followers <input name="followers" inputmode="numeric"></label>
+          <label>Profile views <input name="views" inputmode="numeric"></label>
+          <label>Profile views cover
+            <select name="viewsPeriod"><option value="90">Last 90 days</option><option value="year">The whole year</option></select>
+          </label>
+          <label>New connections <input name="connections" inputmode="numeric"></label>
+          <label>Posts <input name="posts" inputmode="numeric"></label>
+          <label>Comments <input name="comments" inputmode="numeric"></label>
+          <label>Reactions <input name="reactions" inputmode="numeric"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Or fill them from LinkedIn files</legend>
+        <p class="hint">Adds your best months and top companies too. Files stay on this device.</p>
+        <label class="drop" id="drop">
+          <input type="file" id="files" multiple accept=".zip,.xlsx,.csv">
+          <strong>Choose files</strong> or drop them here
+        </label>
+        <ul id="status" aria-live="polite"></ul>
+        <details>
+          <summary>How do I get the files?</summary>
+          <p><b>Analytics (.xlsx), ready right away:</b> open your <a href="https://www.linkedin.com/analytics/creator/content/" target="_blank" rel="noopener">post analytics</a>, choose the longest period, then Export.</p>
+          <p><b>Your data (.zip), can take a day:</b> open <a href="https://www.linkedin.com/mypreferences/d/download-my-data" target="_blank" rel="noopener">Get a copy of your data</a> and request the archive. Your messages are never opened.</p>
+        </details>
+      </fieldset>
+
+      <a class="button jump" href="#wrapped">See my cards</a>
+    </form>
+
+    <section id="wrapped" aria-label="Your cards">
+      <div class="progress" id="progress" aria-hidden="true"></div>
+      <canvas id="card" width="1080" height="1920" role="img"></canvas>
+      <div class="controls">
+        <button type="button" id="prev">Back</button>
+        <button type="button" id="next">Next</button>
+        <button type="button" id="save" class="button">Download image</button>
+      </div>
+      <p class="hint" id="note"></p>
+    </section>
+  </main>
+  <footer>Not affiliated with LinkedIn. Nothing you enter leaves your browser.</footer>
+  <script src="data.js"></script>
+  <script src="cards.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

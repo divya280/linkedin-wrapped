@@ -1,0 +1,99 @@
+// Run with: node --test
+const test = require("node:test");
+const assert = require("node:assert");
+const { deflateRawSync } = require("node:zlib");
+require("../data.js");
+const { readFile, summarize, parseCsv, parseDate, isDayFirst } = globalThis.WrappedData;
+
+// Builds a small ZIP. The reader doesn't check CRCs, so they are left at 0.
+function zip(files) {
+  const parts = [], dir = [];
+  let offset = 0;
+  for (const [name, content] of Object.entries(files)) {
+    const n = Buffer.from(name), body = deflateRawSync(Buffer.from(content));
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(8, 8);
+    local.writeUInt16LE(n.length, 26);
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(8, 10);
+    central.writeUInt32LE(body.length, 20);
+    central.writeUInt16LE(n.length, 28);
+    central.writeUInt32LE(offset, 42);
+    parts.push(local, n, body);
+    dir.push(central, n);
+    offset += 30 + n.length + body.length;
+  }
+  const d = Buffer.concat(dir), end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt32LE(d.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...parts, d, end]);
+}
+
+const CONNECTIONS = `Notes:
+"When exporting your connection data, some emails are missing."
+
+First Name,Last Name,URL,Email Address,Company,Position,Connected On
+A,One,u,,"Acme, Inc",Engineer,01 Jan 2026
+B,Two,u,,"acme, inc",Designer,31 Dec 2026
+C,Three,u,,Beta,"Lead ""X""",05 Mar 2026
+D,Four,u,,Beta,PM,31 Dec 2025
+E,Five,u,,,PM,06 Mar 2026
+`;
+
+test("CSV handles quotes, commas and line breaks", () => {
+  assert.deepEqual(parseCsv('a,"b, ""c""\nd"\r\ne,f'), [["a", 'b, "c"\nd'], ["e", "f"]]);
+});
+
+test("dates in every supported format", () => {
+  const d = { y: 2026, m: 3, d: 5 };
+  for (const v of ["2026-03-05 10:11:12 UTC", "3/5/2026", "3/5/26, 9:00 AM", "05 Mar 2026", "5-Mar-2026", "Mar 5, 2026", "46086"]) {
+    assert.deepEqual(parseDate(v, false), d, v);
+  }
+  assert.deepEqual(parseDate("5/3/2026", true), d);
+  assert.equal(isDayFirst(["01/02/2026", "25/02/2026"]), true);
+  assert.equal(isDayFirst(["01/02/2026", "02/25/2026"]), false);
+  assert.equal(parseDate("nonsense", false), null);
+});
+
+test("archive: counts only the chosen year and never opens messages", async () => {
+  const bytes = zip({
+    "Export/Connections.csv": CONNECTIONS,
+    "Export/Shares.csv": "Date,ShareLink,ShareCommentary\n2026-02-01 10:00:00,x,\"Hi,\nall\"\n2025-02-01 10:00:00,x,old\n",
+    "Export/Reactions.csv": "Date,Type,Link\n2026-02-01 10:00:00,LIKE,x\n",
+    "Export/messages.csv": "SECRET",
+  });
+  const raw = await readFile(new File([bytes], "export.zip"));
+  assert.deepEqual(Object.keys(raw).sort(), ["connections", "posts", "reactions"]);
+  assert.ok(!JSON.stringify(raw).includes("SECRET"));
+
+  const s = summarize(raw, 2026);
+  assert.equal(s.connections, 4);
+  assert.deepEqual(s.connectionsByMonth, [1, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+  assert.deepEqual(s.companies, [{ label: "Acme, Inc", count: 2 }, { label: "Beta", count: 1 }]);
+  assert.equal(s.posts, 1);
+  assert.equal(s.reactions, 1);
+  assert.equal(summarize(raw, 2025).connections, 1);
+});
+
+test("analytics Excel: shared strings, gaps and rows above the header", async () => {
+  const cell = (ref, v, s) => `<c r="${ref}"${s ? ' t="s"' : ""}><v>${v}</v></c>`;
+  const bytes = zip({
+    "xl/workbook.xml": "<workbook/>",
+    "xl/sharedStrings.xml": "<sst><si><t>Date</t></si><si><t>Impressions</t></si><si><r><t>New </t></r><r><t>followers</t></r></si><si><t>Total &amp; more</t></si><si><t>12/31/2025</t></si><si><t>1/13/2026</t></si></sst>",
+    "xl/worksheets/sheet1.xml": `<sheetData><row r="1">${cell("A1", 0, 1)}${cell("B1", 1, 1)}</row><row r="2">${cell("A2", 4, 1)}${cell("B2", 999)}</row><row r="3">${cell("A3", 5, 1)}${cell("B3", 120)}</row></sheetData>`,
+    "xl/worksheets/sheet2.xml": `<sheetData><row r="1">${cell("A1", 3, 1)}</row><row r="2"/><row r="3">${cell("A3", 0, 1)}<c r="B3"/>${cell("C3", 2, 1)}</row><row r="4">${cell("A4", 5, 1)}${cell("C4", 7)}</row></sheetData>`,
+  });
+  const s = summarize(await readFile(new File([bytes], "Content.xlsx")), 2026);
+  assert.equal(s.impressions, 120);
+  assert.equal(s.impressionsByMonth[0], 120);
+  assert.equal(s.followers, 7);
+});
+
+test("wrong files give a clear message", async () => {
+  await assert.rejects(readFile(new File(["hello"], "photo.zip")), /damaged or is not/);
+  await assert.rejects(readFile(new File(["a,b"], "messages.csv")), /I can read/);
+  await assert.rejects(readFile(new File([zip({ "x.txt": "x" })], "x.zip")), /couldn't find/);
+});

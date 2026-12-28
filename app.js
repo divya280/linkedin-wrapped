@@ -1,0 +1,154 @@
+(function () {
+  "use strict";
+
+  const { readFile, summarize } = globalThis.WrappedData;
+  const { build, draw } = globalThis.WrappedCards;
+  const $ = (id) => document.getElementById(id);
+  const form = $("form"), canvas = $("card");
+  const NUMBERS = ["impressions", "followers", "views", "connections", "posts", "comments", "reactions"];
+
+  const SAMPLE = {
+    name: "Asha", impressions: 48210, followers: 312, views: 1284, viewsPeriod: "90",
+    connections: 186, posts: 21, comments: 94, reactions: 407,
+    impressionsByMonth: [1900, 2400, 3100, 2800, 4200, 3600, 2100, 3900, 5200, 9800, 6100, 3110],
+    connectionsByMonth: [9, 12, 21, 11, 14, 8, 6, 13, 19, 41, 22, 10],
+    companies: [{ label: "Northwind", count: 14 }, { label: "Contoso", count: 9 }, { label: "Fabrikam", count: 7 },
+      { label: "Tailspin Toys", count: 4 }, { label: "Litware", count: 3 }],
+  };
+
+  // ---------- State ----------
+
+  const raw = {};        // rows read from the user's files
+  let fromFiles = {};    // yearly totals worked out from those rows
+  let cards = [], index = 0, frame = 0, isSample = true;
+
+  const thisYear = new Date().getFullYear();
+  // In January people are still wrapping up the year that just ended.
+  const defaultYear = new Date().getMonth() === 0 ? thisYear - 1 : thisYear;
+  for (let y = thisYear; y > thisYear - 10; y--) form.year.add(new Option(y, y, y === defaultYear, y === defaultYear));
+
+  const numberIn = (name) => Math.min(1e12, Math.floor(Number(form[name].value.replace(/[,\s]/g, "")) || 0));
+
+  function current() {
+    const d = { name: form.name.value.trim(), year: +form.year.value, viewsPeriod: form.viewsPeriod.value };
+    for (const n of NUMBERS) d[n] = Math.max(0, numberIn(n));
+    // Monthly charts only fit the number if the user hasn't changed it by hand.
+    if (fromFiles.impressions === d.impressions) d.impressionsByMonth = fromFiles.impressionsByMonth;
+    if (fromFiles.connections === d.connections) {
+      d.connectionsByMonth = fromFiles.connectionsByMonth;
+      d.companies = fromFiles.companies;
+    }
+    isSample = !NUMBERS.some((n) => d[n]);
+    return isSample ? { ...SAMPLE, year: d.year, name: d.name || SAMPLE.name } : d;
+  }
+
+  // ---------- Showing cards ----------
+
+  const footer = () => `LinkedIn Wrapped ${form.year.value}${isSample ? "  |  Sample data" : ""}`;
+
+  function show(animate) {
+    cancelAnimationFrame(frame);
+    const card = cards[index];
+    canvas.setAttribute("aria-label", `Card ${index + 1} of ${cards.length}. ${isSample ? "Sample data. " : ""}${card.label}`);
+    $("progress").innerHTML = cards.map((_, i) => `<i class="${i <= index ? "on" : ""}"></i>`).join("");
+    $("prev").disabled = index === 0;
+    $("next").disabled = index === cards.length - 1;
+    $("note").textContent = isSample ? "This is an example. Add a number to see your own." : "";
+
+    if (!animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return draw(canvas, card, 1, footer());
+    const start = performance.now();
+    const tick = (now) => {
+      const p = Math.min(1, Math.max(0, (now - start) / 900));
+      draw(canvas, card, 1 - (1 - p) ** 3, footer());
+      if (p < 1) frame = requestAnimationFrame(tick);
+    };
+    draw(canvas, card, 0, footer());
+    frame = requestAnimationFrame(tick);
+  }
+
+  function refresh() {
+    cards = build(current());
+    index = Math.min(index, cards.length - 1);
+    show(false);
+  }
+
+  function go(step) {
+    const to = index + step;
+    if (to < 0 || to >= cards.length) return;
+    index = to;
+    show(true);
+  }
+
+  $("prev").onclick = () => go(-1);
+  $("next").onclick = () => go(1);
+  canvas.onclick = (e) => go(e.offsetX < canvas.clientWidth / 3 ? -1 : 1);
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("input, select, textarea")) return;
+    if (e.key === "ArrowLeft") go(-1);
+    if (e.key === "ArrowRight") go(1);
+  });
+
+  $("save").onclick = () => {
+    const out = document.createElement("canvas");
+    out.width = canvas.width;
+    out.height = canvas.height;
+    draw(out, cards[index], 1, footer());
+    const name = `linkedin-wrapped-${form.year.value}-${index + 1}.png`;
+    out.toBlob((blob) => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }, "image/png");
+  };
+
+  // ---------- Files ----------
+
+  function fillFromFiles() {
+    fromFiles = summarize(raw, +form.year.value);
+    for (const n of NUMBERS) if (n in fromFiles) form[n].value = fromFiles[n].toLocaleString("en");
+  }
+
+  function status(message, bad) {
+    const li = document.createElement("li");
+    li.textContent = message;
+    if (bad) li.className = "bad";
+    $("status").append(li);
+  }
+
+  async function addFiles(files) {
+    $("status").replaceChildren();
+    for (const file of files) {
+      try {
+        const found = await readFile(file);
+        Object.assign(raw, found);
+        status(`${file.name}: read ${Object.keys(found).join(", ")}`);
+      } catch (error) {
+        status(`${file.name}: ${error.message}`, true);
+      }
+    }
+    fillFromFiles();
+    const empty = Object.keys(raw).length && !NUMBERS.some((n) => numberIn(n));
+    if (empty) status(`Nothing in these files is from ${form.year.value}. Try another year.`, true);
+    index = 0;
+    refresh();
+  }
+
+  $("files").onchange = (e) => { addFiles([...e.target.files]); e.target.value = ""; };
+  const drop = $("drop");
+  // Dropping a file beside the box shouldn't make the browser leave the page.
+  for (const type of ["dragover", "drop"]) document.addEventListener(type, (e) => e.preventDefault());
+  drop.addEventListener("dragover", () => drop.classList.add("over"));
+  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+  drop.addEventListener("drop", (e) => { drop.classList.remove("over"); addFiles([...e.dataTransfer.files]); });
+
+  form.addEventListener("submit", (e) => e.preventDefault());
+  form.addEventListener("input", (e) => {
+    if (e.target.id === "files") return;
+    if (e.target.name === "year") fillFromFiles();
+    refresh();
+  });
+
+  refresh();
+})();

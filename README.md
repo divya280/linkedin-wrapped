@@ -2,34 +2,39 @@
 
 Your year on LinkedIn as story cards, like Spotify Wrapped or GitHub Wrapped.
 
-> **Status: planning.** There is no app to run yet. This repository currently holds the
-> [build instructions](LINKEDIN_WRAPPED.md).
+## Use it
 
-## The idea
+Download this repository and open `index.html` in a browser. There is nothing to install.
 
-1. Pick a year.
-2. Add the files you export from your own LinkedIn account.
-3. Get animated cards you can download and share.
+1. Pick a year and type in the numbers you know. Your cards update as you type.
+2. Optional: add your LinkedIn files to fill the numbers in and unlock your best months and top
+   companies. The page explains how to get them.
+3. Download any card as an image.
 
-Planned cards include total impressions, best month, top post, new followers, networking peak, top
-companies you connected with, and your LinkedIn personality.
+It reads the analytics export (`.xlsx`), the data archive (`.zip`), or single `Connections`, `Shares`,
+`Comments` and `Reactions` CSV files.
+
+> **Early version.** The file readers are tested with made-up files that follow LinkedIn's layout as we
+> understand it. If yours doesn't load, please open an issue, without attaching the file.
 
 ## Privacy
 
-The app is designed so that:
-
-- everything runs in your browser, with no server and no uploads
-- it never asks for your LinkedIn login
-- it never opens your messages
-- it does not scrape LinkedIn; it reads only the files you choose to add
+- Everything runs in your browser, with no server and no uploads.
+- It never asks for your LinkedIn login.
+- It never opens your messages.
+- It does not scrape LinkedIn. It reads only the files you choose to add.
 
 ## Plan
 
-- [ ] Website
+- [x] Basic web page
+- [ ] Publish it online
 - [ ] Chrome extension that opens the same app
 
-The full plan, including data sources, calculations and card designs, is in
-[LINKEDIN_WRAPPED.md](LINKEDIN_WRAPPED.md).
+The longer plan is in [LINKEDIN_WRAPPED.md](LINKEDIN_WRAPPED.md).
+
+## Tests
+
+With Node.js installed, run `node --test`.
 
 ## Contributing
 
