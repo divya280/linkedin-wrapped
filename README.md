@@ -4,7 +4,9 @@ Your year on LinkedIn as story cards, like Spotify Wrapped or GitHub Wrapped.
 
 ## Use it
 
-Download this repository and open `index.html` in a browser. There is nothing to install.
+**[Open LinkedIn Wrapped](https://divya280.github.io/linkedin-wrapped/)**
+
+There is nothing to install. You can also download this repository and open `index.html` in a browser.
 
 1. Pick a year and type in the numbers you know. Your cards update as you type.
 2. Optional: add your LinkedIn files to fill the numbers in and unlock your best months and top
@@ -29,7 +31,7 @@ adds connections, posts, comments and reactions.
 ## Plan
 
 - [x] Basic web page
-- [ ] Publish it online
+- [x] Publish it online
 - [ ] Chrome extension that opens the same app
 
 The longer plan is in [LINKEDIN_WRAPPED.md](LINKEDIN_WRAPPED.md).
