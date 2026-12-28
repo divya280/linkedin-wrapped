@@ -6,13 +6,24 @@
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July",
     "August", "September", "October", "November", "December"];
 
-  // The only files ever opened inside the archive. Messages are never read.
-  const ARCHIVE_FILES = {
-    "connections.csv": "connections",
-    "shares.csv": "posts",
-    "comments.csv": "comments",
-    "reactions.csv": "reactions",
+  // The only CSV files ever opened, with the columns each must have. Messages are never read.
+  // "date" is the column that decides which year a row belongs to.
+  const CSV_FILES = {
+    connections: { kind: "connections", date: "connected on", needs: ["company"] },
+    shares: { kind: "posts", date: "date", needs: [] },
+    comments: { kind: "comments", date: "date", needs: [] },
+    reactions: { kind: "reactions", date: "date", needs: [] },
+    invitations: { kind: "invitations", date: "sent at", needs: ["direction"] },
+    learning: { kind: "courses", date: "content last watched date (if viewed)", needs: ["content title"] },
+    "company follows": { kind: "follows", date: "followed on", needs: ["organization"] },
+    profile: { kind: "profile", needs: ["first name"] },
   };
+
+  // Matches "Connections.csv" and browser copies such as "Connections (1).csv".
+  function csvSpec(path) {
+    const m = /^(.*?)(?: ?\(\d+\))?\.csv$/.exec(path.split("/").pop().toLowerCase());
+    return m && Object.hasOwn(CSV_FILES, m[1]) ? CSV_FILES[m[1]] : null;
+  }
 
   // ---------- ZIP (also used for .xlsx, which is a ZIP) ----------
 
@@ -23,11 +34,11 @@
     for (let i = tail.byteLength - 22; i >= 0; i--) {
       if (tail.getUint32(i, true) === 0x06054b50) { end = i; break; }
     }
-    if (end < 0) throw new Error("This file is damaged or is not a ZIP or Excel file.");
+    if (end < 0) throw new Error("this file is damaged or isn't a ZIP or Excel file");
 
     const size = tail.getUint32(end + 12, true);
     const start = tail.getUint32(end + 16, true);
-    if (start === 0xffffffff) throw new Error("This ZIP is too large to read.");
+    if (start === 0xffffffff) throw new Error("this ZIP is too large to read");
     const dir = new DataView(await blob.slice(start, start + size).arrayBuffer());
 
     const entries = new Map();
@@ -46,14 +57,16 @@
     return {
       names: [...entries.keys()],
       async text(name) {
+        return entries.has(name) ? (await this.blob(name)).text() : "";
+      },
+      async blob(name) {
         const entry = entries.get(name);
-        if (!entry) return "";
         const head = new DataView(await blob.slice(entry.offset, entry.offset + 30).arrayBuffer());
         const from = entry.offset + 30 + head.getUint16(26, true) + head.getUint16(28, true);
         const body = blob.slice(from, from + entry.size);
-        if (entry.method === 0) return body.text();
-        if (entry.method !== 8) throw new Error("This ZIP uses a format that can't be read.");
-        return new Response(body.stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+        if (entry.method === 0) return body;
+        if (entry.method !== 8) throw new Error("this ZIP uses a format I can't read");
+        return new Response(body.stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob();
       },
     };
   }
@@ -138,6 +151,7 @@
     else if ((m = SLASH.exec(v))) [y, mo, d] = dayFirst ? [+m[3], +m[2], +m[1]] : [+m[3], +m[1], +m[2]];
     else if ((m = /^(\d{1,2})[ -]([a-z]{3})[a-z]*[ ,-]+(\d{4})/i.exec(v))) [y, mo, d] = [+m[3], monthNumber(m[2]), +m[1]];
     else if ((m = /^([a-z]{3})[a-z]* (\d{1,2}),? (\d{4})/i.exec(v))) [y, mo, d] = [+m[3], monthNumber(m[1]), +m[2]];
+    else if ((m = /^[a-z]{3} ([a-z]{3}) (\d{1,2}) [\d:]+ \S+ (\d{4})$/i.exec(v))) [y, mo, d] = [+m[3], monthNumber(m[1]), +m[2]];
     else if (/^\d{5}(\.\d+)?$/.test(v)) { // Excel day number
       const t = new Date(Math.round((Math.floor(+v) - 25569) * 86400000));
       [y, mo, d] = [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()];
@@ -155,41 +169,58 @@
 
   // ---------- Reading what the user dropped ----------
 
-  function readCsvAs(kind, text) {
-    const rows = parseCsv(text);
-    const t = kind === "connections" ? table(rows, ["company", "connected on"]) : table(rows, ["date"]);
-    if (!t) throw new Error(`The ${kind} file doesn't have the columns I expected.`);
-    return dated(t, kind === "connections" ? "connected on" : "date");
+  function readCsv(spec, text) {
+    const rows = table(parseCsv(text), spec.date ? [spec.date, ...spec.needs] : spec.needs);
+    if (!rows) throw new Error("the columns aren't the ones I expected");
+    return spec.date ? dated(rows, spec.date) : rows;
   }
 
-  // Returns any of: connections, posts, comments, reactions, impressions, followers.
-  async function readFile(file) {
-    const name = file.name.toLowerCase();
-    if (name.endsWith(".csv")) {
-      const base = Object.keys(ARCHIVE_FILES).find((f) => name.startsWith(f.replace(".csv", "")));
-      if (!base) throw new Error("I can read Connections, Shares, Comments and Reactions CSV files.");
-      return { [ARCHIVE_FILES[base]]: readCsvAs(ARCHIVE_FILES[base], await file.text()) };
-    }
-
-    const zip = await readZip(file);
+  async function readAnalytics(zip) {
     const out = {};
-    if (zip.names.includes("xl/workbook.xml")) {
-      for (const rows of await readSheets(zip)) {
-        const engagement = table(rows, ["date", "impressions"]);
-        const followers = table(rows, ["date", "new followers"]);
-        if (engagement) out.impressions = dated(engagement, "date");
-        if (followers) out.followers = dated(followers, "date");
-      }
-      if (!Object.keys(out).length) throw new Error("I couldn't find daily impressions or followers in this Excel file.");
-      return out;
+    for (const rows of await readSheets(zip)) {
+      const engagement = table(rows, ["date", "impressions"]);
+      const followers = table(rows, ["date", "new followers"]);
+      if (engagement) out.impressions = dated(engagement, "date");
+      if (followers) out.followers = dated(followers, "date");
     }
-
-    for (const path of zip.names) {
-      const kind = ARCHIVE_FILES[path.split("/").pop().toLowerCase()];
-      if (kind) out[kind] = readCsvAs(kind, await zip.text(path));
-    }
-    if (!Object.keys(out).length) throw new Error("I couldn't find connections or activity in this ZIP.");
     return out;
+  }
+
+  // Adds newly read rows. Daily figures from several exports are combined, one row per day.
+  function merge(into, found) {
+    for (const [kind, rows] of Object.entries(found)) {
+      if (kind === "impressions" || kind === "followers") {
+        const days = new Map([...(into[kind] || []), ...rows].map((r) => [`${r.date.y}-${r.date.m}-${r.date.d}`, r]));
+        into[kind] = [...days.values()];
+      } else into[kind] = rows;
+    }
+    return into;
+  }
+
+  // Reads any mix of ZIP, Excel and CSV files, including Excel files and ZIPs inside a ZIP.
+  // One bad file doesn't stop the others. Returns { data, errors }.
+  async function readFiles(files, depth = 0) {
+    const data = {}, errors = [];
+    for (const file of files) {
+      const name = file.name.split("/").pop();
+      const spec = csvSpec(name);
+      try {
+        if (spec) merge(data, { [spec.kind]: readCsv(spec, await file.text()) });
+        else if (/\.(zip|xlsx)$/i.test(name) && !name.startsWith("~$")) {
+          const zip = await readZip(file);
+          if (zip.names.includes("xl/workbook.xml")) merge(data, await readAnalytics(zip));
+          else if (depth < 3) {
+            const inside = zip.names.filter((n) => csvSpec(n) || (/\.(zip|xlsx)$/i.test(n) && !n.startsWith("__MACOSX")));
+            const inner = await readFiles(await Promise.all(inside.map(async (n) => new File([await zip.blob(n)], n))), depth + 1);
+            merge(data, inner.data);
+            errors.push(...inner.errors);
+          }
+        }
+      } catch (error) {
+        errors.push(`${name}: ${error.message}`);
+      }
+    }
+    return { data, errors };
   }
 
   // ---------- Yearly totals ----------
@@ -218,7 +249,7 @@
   function summarize(raw, year) {
     const sum = (a) => a.reduce((x, y) => x + y, 0);
     const out = {};
-    for (const kind of ["posts", "comments", "reactions"]) {
+    for (const kind of ["posts", "comments", "reactions", "follows"]) {
       if (raw[kind]) out[kind] = raw[kind].filter((r) => r.date.y === year).length;
     }
     if (raw.impressions) {
@@ -226,6 +257,17 @@
       out.impressions = sum(out.impressionsByMonth);
     }
     if (raw.followers) out.followers = sum(byMonth(raw.followers, year, (r) => toNumber(r["new followers"])));
+    if (raw.invitations) {
+      const mine = raw.invitations.filter((r) => r.date.y === year);
+      out.invitesSent = mine.filter((r) => r.direction.toUpperCase() === "OUTGOING").length;
+      out.invitesReceived = mine.filter((r) => r.direction.toUpperCase() === "INCOMING").length;
+    }
+    if (raw.courses) {
+      const day = (r) => r.date.m * 100 + r.date.d;
+      const mine = raw.courses.filter((r) => r.date.y === year).sort((a, b) => day(b) - day(a));
+      out.courses = mine.length;
+      out.courseTitles = mine.slice(0, 4).map((r) => r["content title"]);
+    }
     if (raw.connections) {
       const mine = raw.connections.filter((r) => r.date.y === year);
       out.connectionsByMonth = byMonth(mine, year, () => 1);
@@ -235,5 +277,5 @@
     return out;
   }
 
-  globalThis.WrappedData = { MONTHS, readFile, summarize, parseCsv, parseDate, isDayFirst, table };
+  globalThis.WrappedData = { MONTHS, readFiles, merge, summarize, parseCsv, parseDate, isDayFirst, table };
 })();

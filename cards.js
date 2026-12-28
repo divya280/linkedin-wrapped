@@ -165,10 +165,48 @@
       });
     }
 
-    const activity = [["posts", "post", "posts"], ["comments", "comment", "comments"], ["reactions", "reaction", "reactions"]]
-      .filter(([k]) => d[k]).map(([k, one, many]) => ({ n: d[k], word: plural(d[k], one, many) }));
+    if (d.invitesSent || d.invitesReceived) {
+      const sent = d.invitesSent || 0, got = d.invitesReceived || 0;
+      add(MINT, INK, `You sent ${fmt(sent)} ${plural(sent, "invitation", "invitations")} and received ${fmt(got)}.`, (ctx, t) => {
+        const max = Math.max(sent, got);
+        [["You reached out to", sent, BLUE, "ltr"], ["Reached out to you", got, TOMATO, "rtl"]].forEach(([label, n, colour, way], i) => {
+          const y = 330 + i * 740;
+          ctx.fillStyle = INK;
+          text(ctx, label, M, y, 80, { weight: 400 });
+          text(ctx, fmt(n * t), M, y + 270, 260, { weight: 900, like: fmt(n) });
+          text(ctx, plural(n, "person", "people"), M, y + 370, 72, { weight: 600 });
+          const w = (W - M) * (n / max) * t;
+          ctx.fillStyle = colour;
+          ctx.fillRect(way === "ltr" ? 0 : W - w, y + 430, w, 90);
+        });
+      });
+    }
+
+    if (d.courses) {
+      add(INK, CREAM, `You watched ${fmt(d.courses)} ${plural(d.courses, "course", "courses")}. Most recent: ${d.courseTitles.join("; ")}.`, (ctx, t) => {
+        text(ctx, "You kept learning", M, 330, 88, { weight: 400 });
+        ctx.fillStyle = BUTTER;
+        text(ctx, fmt(d.courses * t), M, 640, 300, { weight: 900, like: fmt(d.courses) });
+        ctx.fillStyle = CREAM;
+        text(ctx, `${plural(d.courses, "course", "courses")} watched`, M, 760, 88, { weight: 400 });
+        text(ctx, "Most recent", M, 960, 44, { weight: 600 });
+        ctx.globalAlpha = t;
+        d.courseTitles.forEach((title, i) => {
+          const y = 1010 + i * 170;
+          ctx.fillStyle = [TOMATO, BUTTER, MINT, CREAM][i];
+          ctx.fillRect(M, y, W - 2 * M, 146);
+          ctx.fillStyle = INK;
+          text(ctx, title, M + 36, y + 90, 50, { weight: 700, width: W - 2 * M - 72 });
+        });
+        ctx.globalAlpha = 1;
+      });
+    }
+
+    const activity = [["posts", "post", "posts"], ["comments", "comment", "comments"], ["reactions", "reaction", "reactions"],
+      ["follows", "company followed", "companies followed"]]
+      .filter(([k]) => d[k]).slice(0, 3).map(([k, one, many]) => ({ n: d[k], word: plural(d[k], one, many) }));
     if (activity.length) {
-      add(TOMATO, INK, `You shared ${activity.map((a) => `${fmt(a.n)} ${a.word}`).join(", ")}.`, (ctx, t) => {
+      add(TOMATO, INK, `You showed up with ${activity.map((a) => `${fmt(a.n)} ${a.word}`).join(", ")}.`, (ctx, t) => {
         text(ctx, "You showed up with", M, 330, 88, { weight: 400 });
         activity.forEach((a, i) => {
           const y = 680 + i * 400;
@@ -200,6 +238,8 @@
       ["followers", plural(d.followers, "new follower", "new followers")],
       ["posts", plural(d.posts, "post", "posts")], ["comments", plural(d.comments, "comment", "comments")],
       ["reactions", plural(d.reactions, "reaction", "reactions")],
+      ["invitesSent", plural(d.invitesSent, "invitation sent", "invitations sent")], ["courses", plural(d.courses, "course watched", "courses watched")],
+      ["follows", plural(d.follows, "company followed", "companies followed")],
     ].filter(([k]) => d[k]).slice(0, 5);
     if (facts.length) {
       add(CREAM, INK, `${year} in short: ${facts.map(([k, l]) => `${fmt(d[k])} ${l}`).join(", ")}.`, (ctx, t) => {

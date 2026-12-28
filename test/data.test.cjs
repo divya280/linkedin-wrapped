@@ -3,7 +3,9 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { deflateRawSync } = require("node:zlib");
 require("../data.js");
-const { readFile, summarize, parseCsv, parseDate, isDayFirst } = globalThis.WrappedData;
+const { readFiles, merge, summarize, parseCsv, parseDate, isDayFirst } = globalThis.WrappedData;
+
+const read = async (...files) => (await readFiles(files)).data;
 
 // Builds a small ZIP. The reader doesn't check CRCs, so they are left at 0.
 function zip(files) {
@@ -49,7 +51,7 @@ test("CSV handles quotes, commas and line breaks", () => {
 
 test("dates in every supported format", () => {
   const d = { y: 2026, m: 3, d: 5 };
-  for (const v of ["2026-03-05 10:11:12 UTC", "3/5/2026", "3/5/26, 9:00 AM", "05 Mar 2026", "5-Mar-2026", "Mar 5, 2026", "46086"]) {
+  for (const v of ["2026-03-05 10:11:12 UTC", "3/5/2026", "3/5/26, 9:00 AM", "05 Mar 2026", "5-Mar-2026", "Mar 5, 2026", "46086", "Thu Mar 05 10:11:12 GMT 2026"]) {
     assert.deepEqual(parseDate(v, false), d, v);
   }
   assert.deepEqual(parseDate("5/3/2026", true), d);
@@ -65,7 +67,7 @@ test("archive: counts only the chosen year and never opens messages", async () =
     "Export/Reactions.csv": "Date,Type,Link\n2026-02-01 10:00:00,LIKE,x\n",
     "Export/messages.csv": "SECRET",
   });
-  const raw = await readFile(new File([bytes], "export.zip"));
+  const raw = await read(new File([bytes], "export.zip"));
   assert.deepEqual(Object.keys(raw).sort(), ["connections", "posts", "reactions"]);
   assert.ok(!JSON.stringify(raw).includes("SECRET"));
 
@@ -86,14 +88,53 @@ test("analytics Excel: shared strings, gaps and rows above the header", async ()
     "xl/worksheets/sheet1.xml": `<sheetData><row r="1">${cell("A1", 0, 1)}${cell("B1", 1, 1)}</row><row r="2">${cell("A2", 4, 1)}${cell("B2", 999)}</row><row r="3">${cell("A3", 5, 1)}${cell("B3", 120)}</row></sheetData>`,
     "xl/worksheets/sheet2.xml": `<sheetData><row r="1">${cell("A1", 3, 1)}</row><row r="2"/><row r="3">${cell("A3", 0, 1)}<c r="B3"/>${cell("C3", 2, 1)}</row><row r="4">${cell("A4", 5, 1)}${cell("C4", 7)}</row></sheetData>`,
   });
-  const s = summarize(await readFile(new File([bytes], "Content.xlsx")), 2026);
+  const s = summarize(await read(new File([bytes], "Content.xlsx")), 2026);
   assert.equal(s.impressions, 120);
   assert.equal(s.impressionsByMonth[0], 120);
   assert.equal(s.followers, 7);
 });
 
-test("wrong files give a clear message", async () => {
-  await assert.rejects(readFile(new File(["hello"], "photo.zip")), /damaged or is not/);
-  await assert.rejects(readFile(new File(["a,b"], "messages.csv")), /I can read/);
-  await assert.rejects(readFile(new File([zip({ "x.txt": "x" })], "x.zip")), /couldn't find/);
+const sheet = (day, n) => zip({
+  "xl/workbook.xml": "<workbook/>",
+  "xl/worksheets/sheet1.xml": `<row><c t="inlineStr"><is><t>Date</t></is></c><c t="inlineStr"><is><t>Impressions</t></is></c></row><row><c t="str"><v>${day}</v></c><c><v>${n}</v></c></row>`,
+});
+
+test("basic archive: invitations, courses, follows and name", async () => {
+  const raw = await read(new File([zip({
+    "Invitations.csv": 'From,To,Sent At,Message,Direction,inviterProfileUrl,inviteeProfileUrl\nA,B,"12/28/26, 9:00 AM",,OUTGOING,u,u\nC,A,"1/2/26, 9:00 PM",,INCOMING,u,u\nC,A,"1/2/25, 9:00 PM",,INCOMING,u,u\n',
+    "Learning.csv": "Content Title,Content Last Watched Date (if viewed)\nOlder,2026-01-05 10:00 UTC\nNewer,2026-06-05 10:00 UTC\nNever,N/A\n",
+    "Company Follows.csv": "Organization,Followed On\nAcme,Mon Dec 28 10:00:00 GMT 2026\n",
+    "Profile.csv": "First Name,Last Name\nAsha,X\n",
+    "learning_coach_messages.csv": "SECRET",
+  })], "Basic.zip.zip"));
+  const s = summarize(raw, 2026);
+  assert.deepEqual([s.invitesSent, s.invitesReceived, s.courses, s.follows], [1, 1, 2, 1]);
+  assert.deepEqual(s.courseTitles, ["Newer", "Older"]);
+  assert.equal(raw.profile[0]["first name"], "Asha");
+  assert.ok(!JSON.stringify(raw).includes("SECRET"));
+});
+
+test("a ZIP holding several Excel files, another ZIP and junk", async () => {
+  const outer = zip({
+    "a.xlsx": sheet("1/13/2026", 10), "b.xlsx": sheet("1/14/2026", 5), "same-day.xlsx": sheet("1/14/2026", 5),
+    "more.zip": zip({ "Connections (1).csv": CONNECTIONS }), "notes.txt": "x", "broken.xlsx": "x",
+  });
+  const { data, errors } = await readFiles([new File([outer], "all.zip")]);
+  const s = summarize(data, 2026);
+  assert.equal(s.impressions, 15);
+  assert.equal(s.connections, 4);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /^broken.xlsx: /);
+});
+
+test("files added later join the earlier ones", async () => {
+  const raw = merge({}, await read(new File([sheet("1/13/2026", 10)], "a.xlsx")));
+  merge(raw, await read(new File([sheet("1/14/2026", 5)], "b.xlsx")));
+  assert.equal(summarize(raw, 2026).impressions, 15);
+});
+
+test("unusable files are reported or ignored, never crash", async () => {
+  const bad = await readFiles([new File(["hello"], "photo.zip"), new File(["a,b"], "messages.csv"), new File(["a,b"], "Connections.csv")]);
+  assert.deepEqual(bad.data, {});
+  assert.equal(bad.errors.length, 2);
 });

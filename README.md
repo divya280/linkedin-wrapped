@@ -12,8 +12,9 @@ Download this repository and open `index.html` in a browser. There is nothing to
 3. Download any card, or press **Share on LinkedIn**. Phones open the share menu. Computers copy the
    image and open a new post for you to paste it into.
 
-It reads the analytics export (`.xlsx`), the data archive (`.zip`), or single `Connections`, `Shares`,
-`Comments` and `Reactions` CSV files.
+It reads the analytics export (`.xlsx`) and the data archive, as the ZIP or its unzipped folder. LinkedIn
+sends the archive in two parts. The first has invitations, courses and followed companies. The second
+adds connections, posts, comments and reactions.
 
 > **Early version.** The file readers are tested with made-up files that follow LinkedIn's layout as we
 > understand it. If yours doesn't load, please open an issue, without attaching the file.

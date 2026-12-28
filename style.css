@@ -11,6 +11,7 @@ main {
 h1 { margin: 0; font-size: 44px; line-height: 1.05; font-weight: 900; letter-spacing: -0.02em; }
 .lead { margin: 12px 0 28px; font-size: 18px; max-width: 44ch; }
 .hint { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+.message { margin: 0; padding: 12px 14px; border-radius: 6px; background: #f6d066; font-weight: 600; font-size: 15px; }
 a { color: var(--blue); }
 
 fieldset { border: 0; margin: 32px 0 0; padding: 0; }
@@ -23,11 +24,16 @@ input:not([type="file"]), select {
 }
 .drop {
   display: block; padding: 22px; border: 2px dashed var(--line); border-radius: 6px;
-  text-align: center; font-weight: 400; font-size: 16px; cursor: pointer;
+  text-align: center;
 }
-.drop:hover, .drop.over { border-color: var(--blue); background: #fff; }
+.drop p { margin: 0 0 14px; }
+.pick {
+  display: inline-block; margin: 0 3px 6px; padding: 10px 14px; border: 1px solid var(--ink); border-radius: 6px;
+  background: #fff; font-size: 15px; cursor: pointer;
+}
+.drop.over { border-color: var(--blue); background: #fff; }
 .drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.drop:focus-within, :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.pick:focus-within, :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 #status { list-style: none; margin: 12px 0; padding: 0; font-size: 14px; overflow-wrap: anywhere; }
 #status .bad { color: #a62a12; }
 summary { cursor: pointer; font-weight: 600; font-size: 14px; }
@@ -50,10 +56,15 @@ button:disabled { opacity: 0.35; cursor: default; }
 .jump { display: none; }
 footer { max-width: 1120px; margin: 0 auto; padding: 16px 32px 40px; color: var(--muted); font-size: 14px; }
 
-@media (max-width: 800px) {
+@media (max-width: 1000px) {
+  main { gap: 32px; padding: 32px 24px; }
+  #wrapped { width: min(320px, 40vw, calc((100vh - 222px) * 9 / 16)); }
+}
+
+@media (max-width: 640px) {
   main { grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 28px 18px; }
   h1 { font-size: 36px; }
-  #wrapped { position: static; width: 100%; max-width: 420px; margin: 0 auto; scroll-margin-top: 12px; }
+  #wrapped { position: static; width: min(100%, calc((100vh - 200px) * 9 / 16)); margin: 0 auto; scroll-margin-top: 12px; }
   .jump { display: flex; align-items: center; justify-content: center; margin-top: 28px; }
   footer { padding: 16px 18px 32px; }
 }

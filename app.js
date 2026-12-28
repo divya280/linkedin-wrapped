@@ -1,11 +1,13 @@
 (function () {
   "use strict";
 
-  const { readFile, summarize } = globalThis.WrappedData;
+  const { readFiles, merge, summarize } = globalThis.WrappedData;
   const { build, draw } = globalThis.WrappedCards;
   const $ = (id) => document.getElementById(id);
   const form = $("form"), canvas = $("card");
   const NUMBERS = ["impressions", "followers", "views", "connections", "posts", "comments", "reactions"];
+  // Only known from files, so they have no box to type in.
+  const FROM_FILES = ["invitesSent", "invitesReceived", "courses", "courseTitles", "follows"];
 
   const SAMPLE = {
     name: "Asha", impressions: 48210, followers: 312, views: 1284, viewsPeriod: "90",
@@ -38,7 +40,8 @@
       d.connectionsByMonth = fromFiles.connectionsByMonth;
       d.companies = fromFiles.companies;
     }
-    isSample = !NUMBERS.some((n) => d[n]);
+    for (const n of FROM_FILES) d[n] = fromFiles[n];
+    isSample = ![...NUMBERS, "invitesSent", "invitesReceived", "courses", "follows"].some((n) => d[n]);
     return isSample ? { ...SAMPLE, year: d.year, name: d.name || SAMPLE.name } : d;
   }
 
@@ -53,6 +56,7 @@
     $("progress").innerHTML = cards.map((_, i) => `<i class="${i <= index ? "on" : ""}"></i>`).join("");
     $("prev").disabled = index === 0;
     $("next").disabled = index === cards.length - 1;
+    $("note").className = "hint";
     $("note").textContent = isSample ? "This is an example. Add a number to see your own." : "";
 
     if (!animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return draw(canvas, card, 1, footer());
@@ -112,10 +116,15 @@
 
   // LinkedIn doesn't let a web page post for someone without a login and a server, so the
   // user always presses Post themselves.
+  function tell(message) {
+    $("note").className = "message";
+    $("note").textContent = message;
+  }
+
   async function share() {
-    const note = $("note");
     if (isSample) {
-      note.textContent = "Add at least one of your own numbers first. These are example cards.";
+      tell("These are example cards. Type at least one of your own numbers, then share.");
+      form.impressions.focus();
       return;
     }
     const text = `My ${form.year.value} on LinkedIn, wrapped. #LinkedInWrapped`;
@@ -144,14 +153,14 @@
     const url = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`;
     const opened = window.open(url, "_blank");
     if (opened) opened.opener = null;
-    note.textContent = next + " ";
+    tell(next + " ");
     if (!opened) {
       const link = Object.assign(document.createElement("a"), { href: url, target: "_blank", rel: "noopener", textContent: "Open LinkedIn" });
-      note.append(link);
+      $("note").append(link);
     }
   }
 
-  const failed = () => { $("note").textContent = "That didn't work. Please try again."; };
+  const failed = () => { tell("That didn't work. Please try again."); };
   $("save").onclick = () => download().catch(failed);
   $("share").onclick = () => share().catch(failed);
 
@@ -169,35 +178,65 @@
     $("status").append(li);
   }
 
+  const NAMES = { impressions: "impressions", followers: "followers", connections: "connections", posts: "posts",
+    comments: "comments", reactions: "reactions", invitations: "invitations", courses: "courses",
+    follows: "followed companies", profile: "your name" };
+
   async function addFiles(files) {
     $("status").replaceChildren();
-    for (const file of files) {
-      try {
-        const found = await readFile(file);
-        Object.assign(raw, found);
-        status(`${file.name}: read ${Object.keys(found).join(", ")}`);
-      } catch (error) {
-        status(`${file.name}: ${error.message}`, true);
-      }
+    if (!files.length) return;
+    const { data, errors } = await readFiles(files);
+    const kinds = Object.keys(data);
+    merge(raw, data);
+    for (const error of errors) status(error, true);
+    if (!kinds.length) {
+      status("I couldn't find anything I can use here. Add the LinkedIn ZIP, its unzipped folder, or the analytics Excel file.", true);
+      return;
     }
+    status(`Found ${kinds.map((k) => NAMES[k]).join(", ")}.`);
+    if (data.invitations && !raw.connections) {
+      status("This is the first part of your LinkedIn data. Connections, posts and comments come in a second download, which LinkedIn emails you if you asked for the larger archive.");
+    }
+    if (!form.name.value && raw.profile?.[0]) form.name.value = raw.profile[0]["first name"];
     fillFromFiles();
-    const empty = Object.keys(raw).length && !NUMBERS.some((n) => numberIn(n));
-    if (empty) status(`Nothing in these files is from ${form.year.value}. Try another year.`, true);
     index = 0;
     refresh();
+    if (isSample) status(`Nothing in these files is from ${form.year.value}. Try another year.`, true);
   }
 
-  $("files").onchange = (e) => { addFiles([...e.target.files]); e.target.value = ""; };
+  // Browsers hand over a dropped folder as an entry that has to be opened step by step.
+  async function filesIn(entry) {
+    if (entry.isFile) return [await new Promise((ok, no) => entry.file(ok, no))];
+    const reader = entry.createReader(), found = [];
+    for (;;) {
+      const batch = await new Promise((ok, no) => reader.readEntries(ok, no));
+      if (!batch.length) break;
+      for (const child of batch) found.push(...await filesIn(child));
+    }
+    return found;
+  }
+
+  const unreadable = () => status("I couldn't open that. Please try again.", true);
+  for (const id of ["files", "folder"]) {
+    $(id).onchange = (e) => { addFiles([...e.target.files]).catch(unreadable); e.target.value = ""; };
+  }
   const drop = $("drop");
   // Dropping a file beside the box shouldn't make the browser leave the page.
   for (const type of ["dragover", "drop"]) document.addEventListener(type, (e) => e.preventDefault());
   drop.addEventListener("dragover", () => drop.classList.add("over"));
   drop.addEventListener("dragleave", () => drop.classList.remove("over"));
-  drop.addEventListener("drop", (e) => { drop.classList.remove("over"); addFiles([...e.dataTransfer.files]); });
+  drop.addEventListener("drop", async (e) => {
+    drop.classList.remove("over");
+    const entries = [...e.dataTransfer.items].map((item) => item.webkitGetAsEntry?.()).filter(Boolean);
+    const plain = [...e.dataTransfer.files];
+    try {
+      await addFiles(entries.length ? (await Promise.all(entries.map(filesIn))).flat() : plain);
+    } catch { unreadable(); }
+  });
 
   form.addEventListener("submit", (e) => e.preventDefault());
   form.addEventListener("input", (e) => {
-    if (e.target.id === "files") return;
+    if (e.target.type === "file") return;
     if (e.target.name === "year") fillFromFiles();
     refresh();
   });
