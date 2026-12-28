@@ -3,6 +3,7 @@
 
   const { readFiles, merge, summarize } = globalThis.WrappedData;
   const { build, draw } = globalThis.WrappedCards;
+  const { makePdf } = globalThis.WrappedPdf;
   const $ = (id) => document.getElementById(id);
   const form = $("form"), canvas = $("card");
   const NUMBERS = ["impressions", "followers", "views", "connections", "posts", "comments", "reactions"];
@@ -87,82 +88,170 @@
   $("next").onclick = () => go(1);
   canvas.onclick = (e) => go(e.offsetX < canvas.clientWidth / 3 ? -1 : 1);
   document.addEventListener("keydown", (e) => {
-    if (e.target.closest("input, select, textarea")) return;
+    if (dialog.open || e.target.closest("input, select, textarea")) return;
     if (e.key === "ArrowLeft") go(-1);
     if (e.key === "ArrowRight") go(1);
   });
 
-  // ---------- Saving and sharing ----------
+  // ---------- Saving ----------
 
-  const imageName = () => `linkedin-wrapped-${form.year.value}-${index + 1}.png`;
+  const fileName = (part) => `linkedin-wrapped-${form.year.value}${part}`;
 
-  function cardImage() {
+  function cardImage(i, type = "image/png") {
     const out = document.createElement("canvas");
     out.width = canvas.width;
     out.height = canvas.height;
-    draw(out, cards[index], 1, footer());
+    draw(out, cards[i], 1, footer());
     return new Promise((resolve, reject) =>
-      out.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Couldn't make the image."))), "image/png"));
+      out.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Couldn't make the image."))), type, 0.92));
   }
 
-  async function download() {
-    const name = imageName();
+  function save(blob, name) {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(await cardImage());
+    a.href = URL.createObjectURL(blob);
     a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  // LinkedIn doesn't let a web page post for someone without a login and a server, so the
-  // user always presses Post themselves.
+  // Every card side by side in one picture, because only one picture can be copied at a time.
+  function allCardsImage() {
+    const w = 540, h = 960, gap = 36, n = cards.length;
+    // Pick the grid closest to a slightly wide picture, with few empty places.
+    const cost = (cols) => {
+      const rows = Math.ceil(n / cols);
+      return Math.abs(Math.log((cols * w) / (rows * h) / 1.25)) + (cols * rows - n) * 0.1;
+    };
+    const cols = cards.map((_, i) => i + 1).reduce((best, c) => (cost(c) < cost(best) ? c : best));
+    const rows = Math.ceil(n / cols);
+    const out = document.createElement("canvas");
+    out.width = cols * w + (cols + 1) * gap;
+    out.height = rows * h + (rows + 1) * gap;
+    const ctx = out.getContext("2d");
+    ctx.fillStyle = "#e4dcc6";
+    ctx.fillRect(0, 0, out.width, out.height);
+    const one = document.createElement("canvas");
+    one.width = canvas.width;
+    one.height = canvas.height;
+    cards.forEach((card, i) => {
+      const row = Math.floor(i / cols);
+      const inRow = Math.min(cols, n - row * cols);
+      const left = (out.width - inRow * w - (inRow - 1) * gap) / 2;
+      draw(one, card, 1, footer());
+      ctx.drawImage(one, left + (i % cols) * (w + gap), gap + row * (h + gap), w, h);
+    });
+    return new Promise((resolve, reject) =>
+      out.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Couldn't make the image."))), "image/png"));
+  }
+
+  async function allCardsPdf() {
+    const pages = [];
+    for (let i = 0; i < cards.length; i++) {
+      const jpeg = new Uint8Array(await (await cardImage(i, "image/jpeg")).arrayBuffer());
+      pages.push({ jpeg, width: canvas.width, height: canvas.height });
+    }
+    return makePdf(pages);
+  }
+
   function tell(message) {
     $("note").className = "message";
     $("note").textContent = message;
   }
 
-  async function share() {
+  $("save").onclick = async () => {
+    try { save(await cardImage(index), fileName(`-${index + 1}.png`)); }
+    catch { tell("That didn't work. Please try again."); }
+  };
+
+  // ---------- Sharing ----------
+  // LinkedIn lets a web page fill in the caption but not attach a picture, so the user adds
+  // it. The steps are shown before LinkedIn opens, because it opens on top of this page.
+
+  const dialog = $("share-dialog");
+  // Phones can pass pictures straight to the LinkedIn app through the share menu.
+  const viaMenu = () => matchMedia("(pointer: coarse)").matches && !!navigator.canShare
+    && navigator.canShare({ files: [new File(["x"], "x.png", { type: "image/png" })] });
+
+  const choice = () => dialog.querySelector("[name=what]:checked").value;
+
+  function showSteps() {
+    const pdf = choice() === "pdf", what = choice() === "all" ? "cards are" : "card is";
+    const steps = viaMenu()
+      ? ["Press the button below.", "Choose LinkedIn in the menu.", "Press Post."]
+      : pdf
+        ? ["Press the button below. Your cards download as a PDF, and LinkedIn opens.",
+          "In the post, press the + button and choose Add a document.",
+          "Pick the PDF from your downloads, give it a title, then press Post."]
+        : [`Press the button below. Your ${what} copied, and LinkedIn opens.`,
+          "Click in the post and press Ctrl+V (Cmd+V on a Mac) to add the picture.", "Press Post."];
+    $("steps").replaceChildren(...steps.map((s) => Object.assign(document.createElement("li"), { textContent: s })));
+    $("share-go").textContent = viaMenu() ? "Share" : pdf ? "Download PDF and open LinkedIn" : "Copy and open LinkedIn";
+    $("share-note").hidden = true;
+  }
+
+  $("share").onclick = () => {
     if (isSample) {
       tell("These are example cards. Type at least one of your own numbers, then share.");
       form.impressions.focus();
       return;
     }
-    const text = `My ${form.year.value} on LinkedIn, wrapped. #LinkedInWrapped`;
+    $("all-label").textContent = `All ${cards.length} cards in one picture`;
+    showSteps();
+    dialog.showModal();
+  };
 
-    // Phones and tablets: pass the image to the LinkedIn app through the share menu.
-    if (matchMedia("(pointer: coarse)").matches && navigator.canShare) {
-      const file = new File([await cardImage()], imageName(), { type: "image/png" });
-      if (navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], text });
-          return;
-        } catch (error) {
-          if (error.name === "AbortError") return; // closed the share menu
-        }
-      }
+  async function shareNow() {
+    const what = choice();
+    const picture = () => (what === "all" ? allCardsImage() : cardImage(index));
+    const pictureName = fileName(what === "all" ? "-all.png" : `-${index + 1}.png`);
+    const text = `My ${form.year.value} on LinkedIn, wrapped. #LinkedInWrapped`;
+    const note = $("share-note");
+
+    if (viaMenu()) {
+      const files = what === "pdf"
+        ? [new File([await allCardsPdf()], fileName(".pdf"), { type: "application/pdf" })]
+        : [new File([await picture()], pictureName, { type: "image/png" })];
+      await navigator.share({ files, text });
+      dialog.close();
+      return;
     }
 
-    // Computers: copy the image and open a new post. If copying is blocked, download it instead.
-    let next = "Image copied. Click in your LinkedIn post and paste it (Ctrl+V, or Cmd+V on a Mac), then press Post.";
-    try {
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": cardImage() })]);
-    } catch {
-      await download();
-      next = "Image downloaded. Add it to your LinkedIn post, then press Post.";
+    let done, copied = false;
+    if (what === "pdf") {
+      save(await allCardsPdf(), fileName(".pdf"));
+      done = "PDF downloaded. In your LinkedIn post, press + and choose Add a document.";
+    } else {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": picture() })]);
+        copied = true;
+        done = "Copied. Click in your LinkedIn post and press Ctrl+V (Cmd+V on a Mac).";
+      } catch (error) {
+        console.warn("Copy failed:", error.message);
+        save(await picture(), pictureName);
+        done = "Your browser blocked copying, so the picture was downloaded. Add it to your post as a photo.";
+      }
     }
     const url = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`;
     const opened = window.open(url, "_blank");
     if (opened) opened.opener = null;
-    tell(next + " ");
-    if (!opened) {
-      const link = Object.assign(document.createElement("a"), { href: url, target: "_blank", rel: "noopener", textContent: "Open LinkedIn" });
-      $("note").append(link);
+
+    const link = Object.assign(document.createElement("a"), { href: url, target: "_blank", rel: "noopener", textContent: "Open LinkedIn" });
+    note.replaceChildren(done + " ", link);
+    if (copied) {
+      const button = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: "download the picture" });
+      button.onclick = async () => save(await picture(), pictureName);
+      note.append(". If pasting doesn't work, ", button, " and add it as a photo.");
     }
+    note.hidden = false;
   }
 
-  const failed = () => { tell("That didn't work. Please try again."); };
-  $("save").onclick = () => download().catch(failed);
-  $("share").onclick = () => share().catch(failed);
+  dialog.addEventListener("change", showSteps);
+  $("share-close").onclick = () => dialog.close();
+  $("share-go").onclick = () => shareNow().catch((error) => {
+    if (error.name === "AbortError") return; // closed the share menu
+    $("share-note").textContent = "That didn't work. Please try again, or use Download image.";
+    $("share-note").hidden = false;
+  });
 
   // ---------- Files ----------
 

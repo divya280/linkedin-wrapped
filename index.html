@@ -66,9 +66,25 @@
       <p class="hint" id="note" aria-live="polite"></p>
     </section>
   </main>
+  <dialog id="share-dialog" aria-labelledby="share-title">
+    <h2 id="share-title">Share on LinkedIn</h2>
+    <p>LinkedIn only lets us fill in the caption, so you add the picture yourself. It takes one extra step.</p>
+    <div class="choices">
+      <label><input type="radio" name="what" value="all" checked> <span id="all-label">All cards in one picture</span></label>
+      <label><input type="radio" name="what" value="pdf"> All cards to swipe through (PDF)</label>
+      <label><input type="radio" name="what" value="one"> Only the card I'm on</label>
+    </div>
+    <ol id="steps"></ol>
+    <p class="message" id="share-note" role="status" hidden></p>
+    <div class="controls">
+      <button type="button" id="share-go" class="button"></button>
+      <button type="button" id="share-close">Close</button>
+    </div>
+  </dialog>
   <footer>Not affiliated with LinkedIn. Nothing leaves your browser unless you share it.</footer>
   <script src="data.js"></script>
   <script src="cards.js"></script>
+  <script src="pdf.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -11,8 +11,9 @@ There is nothing to install. You can also download this repository and open `ind
 1. Pick a year and type in the numbers you know. Your cards update as you type.
 2. Optional: add your LinkedIn files to fill the numbers in and unlock your best months and top
    companies. The page explains how to get them.
-3. Download any card, or press **Share on LinkedIn**. Phones open the share menu. Computers copy the
-   image and open a new post for you to paste it into.
+3. Download any card, or press **Share on LinkedIn**. Share all your cards as
+   one picture or a swipeable PDF, or just one card. LinkedIn doesn't let websites attach pictures, so the page shows
+   you how to add them.
 
 It reads the analytics export (`.xlsx`) and the data archive, as the ZIP or its unzipped folder. LinkedIn
 sends the archive in two parts. The first has invitations, courses and followed companies. The second

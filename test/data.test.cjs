@@ -3,6 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { deflateRawSync } = require("node:zlib");
 require("../data.js");
+require("../pdf.js");
 const { readFiles, merge, summarize, parseCsv, parseDate, isDayFirst } = globalThis.WrappedData;
 
 const read = async (...files) => (await readFiles(files)).data;
@@ -137,4 +138,15 @@ test("unusable files are reported or ignored, never crash", async () => {
   const bad = await readFiles([new File(["hello"], "photo.zip"), new File(["a,b"], "messages.csv"), new File(["a,b"], "Connections.csv")]);
   assert.deepEqual(bad.data, {});
   assert.equal(bad.errors.length, 2);
+});
+
+test("PDF has one page per card and correct object positions", async () => {
+  const page = { jpeg: new Uint8Array([255, 216, 0, 10, 255, 217]), width: 1080, height: 1920 };
+  const pdf = Buffer.from(await globalThis.WrappedPdf.makePdf([page, page, page]).arrayBuffer()).toString("latin1");
+  assert.match(pdf, /\/Count 3 /);
+  const start = +/startxref\n(\d+)/.exec(pdf)[1];
+  assert.ok(pdf.startsWith("xref\n0 12\n", start));
+  const offsets = [...pdf.slice(start).matchAll(/(\d{10}) 00000 n/g)].map((m) => +m[1]);
+  assert.equal(offsets.length, 11);
+  offsets.forEach((at, i) => assert.ok(pdf.startsWith(`${i + 1} 0 obj`, at)));
 });
