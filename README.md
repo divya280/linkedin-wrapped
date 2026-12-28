@@ -9,7 +9,8 @@ Download this repository and open `index.html` in a browser. There is nothing to
 1. Pick a year and type in the numbers you know. Your cards update as you type.
 2. Optional: add your LinkedIn files to fill the numbers in and unlock your best months and top
    companies. The page explains how to get them.
-3. Download any card as an image.
+3. Download any card, or press **Share on LinkedIn**. Phones open the share menu. Computers copy the
+   image and open a new post for you to paste it into.
 
 It reads the analytics export (`.xlsx`), the data archive (`.zip`), or single `Connections`, `Shares`,
 `Comments` and `Reactions` CSV files.
@@ -19,7 +20,7 @@ It reads the analytics export (`.xlsx`), the data archive (`.zip`), or single `C
 
 ## Privacy
 
-- Everything runs in your browser, with no server and no uploads.
+- Everything runs in your browser. Nothing is sent anywhere unless you share a card yourself.
 - It never asks for your LinkedIn login.
 - It never opens your messages.
 - It does not scrape LinkedIn. It reads only the files you choose to add.

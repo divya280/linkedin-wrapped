@@ -88,20 +88,72 @@
     if (e.key === "ArrowRight") go(1);
   });
 
-  $("save").onclick = () => {
+  // ---------- Saving and sharing ----------
+
+  const imageName = () => `linkedin-wrapped-${form.year.value}-${index + 1}.png`;
+
+  function cardImage() {
     const out = document.createElement("canvas");
     out.width = canvas.width;
     out.height = canvas.height;
     draw(out, cards[index], 1, footer());
-    const name = `linkedin-wrapped-${form.year.value}-${index + 1}.png`;
-    out.toBlob((blob) => {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    }, "image/png");
-  };
+    return new Promise((resolve, reject) =>
+      out.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Couldn't make the image."))), "image/png"));
+  }
+
+  async function download() {
+    const name = imageName();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(await cardImage());
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // LinkedIn doesn't let a web page post for someone without a login and a server, so the
+  // user always presses Post themselves.
+  async function share() {
+    const note = $("note");
+    if (isSample) {
+      note.textContent = "Add at least one of your own numbers first. These are example cards.";
+      return;
+    }
+    const text = `My ${form.year.value} on LinkedIn, wrapped. #LinkedInWrapped`;
+
+    // Phones and tablets: pass the image to the LinkedIn app through the share menu.
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare) {
+      const file = new File([await cardImage()], imageName(), { type: "image/png" });
+      if (navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], text });
+          return;
+        } catch (error) {
+          if (error.name === "AbortError") return; // closed the share menu
+        }
+      }
+    }
+
+    // Computers: copy the image and open a new post. If copying is blocked, download it instead.
+    let next = "Image copied. Click in your LinkedIn post and paste it (Ctrl+V, or Cmd+V on a Mac), then press Post.";
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": cardImage() })]);
+    } catch {
+      await download();
+      next = "Image downloaded. Add it to your LinkedIn post, then press Post.";
+    }
+    const url = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`;
+    const opened = window.open(url, "_blank");
+    if (opened) opened.opener = null;
+    note.textContent = next + " ";
+    if (!opened) {
+      const link = Object.assign(document.createElement("a"), { href: url, target: "_blank", rel: "noopener", textContent: "Open LinkedIn" });
+      note.append(link);
+    }
+  }
+
+  const failed = () => { $("note").textContent = "That didn't work. Please try again."; };
+  $("save").onclick = () => download().catch(failed);
+  $("share").onclick = () => share().catch(failed);
 
   // ---------- Files ----------
 

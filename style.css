@@ -13,8 +13,8 @@ h1 { margin: 0; font-size: 44px; line-height: 1.05; font-weight: 900; letter-spa
 .hint { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
 a { color: var(--blue); }
 
-fieldset { border: 0; border-top: 2px solid var(--ink); margin: 32px 0 0; padding: 0; }
-legend { padding: 0 12px 0 0; font-weight: 800; font-size: 18px; }
+fieldset { border: 0; margin: 32px 0 0; padding: 0; }
+legend { padding: 0; font-weight: 800; font-size: 18px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
 label { font-weight: 600; font-size: 14px; }
 input:not([type="file"]), select {
@@ -33,19 +33,20 @@ input:not([type="file"]), select {
 summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 details p { font-size: 14px; margin: 8px 0; }
 
-#wrapped { position: sticky; top: 24px; width: min(380px, calc((100vh - 170px) * 9 / 16)); min-width: 260px; }
+#wrapped { position: sticky; top: 24px; width: min(380px, calc((100vh - 222px) * 9 / 16)); min-width: 260px; }
 canvas { display: block; width: 100%; height: auto; border-radius: 14px; cursor: pointer; }
 .progress { display: flex; gap: 5px; margin-bottom: 12px; }
 .progress i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
 .progress i.on { background: var(--ink); }
-.controls { display: flex; gap: 8px; margin: 14px 0 10px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 10px; }
 button, .button {
   min-height: 44px; padding: 0 14px; border: 1px solid var(--ink); border-radius: 6px;
   background: transparent; color: var(--ink); font: 600 15px/1 inherit; font-family: inherit; cursor: pointer;
 }
 button:disabled { opacity: 0.35; cursor: default; }
 .button { background: var(--ink); color: var(--cream); text-decoration: none; white-space: nowrap; }
-.controls .button { flex: 1; }
+#save { flex: 1; }
+#share { flex: 1 0 100%; }
 .jump { display: none; }
 footer { max-width: 1120px; margin: 0 auto; padding: 16px 32px 40px; color: var(--muted); font-size: 14px; }
 
