@@ -176,9 +176,9 @@
   };
 
   // ---------- Sharing ----------
-  // LinkedIn lets a web page fill in the caption but not attach a picture, so the user adds it.
-  // First the cards are saved. Then the steps are shown, and only after that does
-  // LinkedIn open, because it covers this page.
+  // LinkedIn lets a web page fill in the caption but not attach a picture, so the picture is
+  // copied for the user to paste. It is also saved, in case pasting doesn't work.
+  // LinkedIn opens in its own window beside the steps.
 
   const dialog = $("share-dialog");
   // Phones can pass pictures straight to the LinkedIn app through the share menu.
@@ -194,8 +194,8 @@
     $("share-add").hidden = true;
     $("share-note").hidden = true;
     $("share-how").textContent = viaMenu() ? "Choose LinkedIn in the menu that opens."
-      : `This saves the ${pdf ? "PDF" : "picture"} to your downloads. Next, we'll show you how to add it to your post.`;
-    $("share-go").textContent = viaMenu() ? "Share" : pdf ? "Save my PDF" : "Save my picture";
+      : `This saves the ${pdf ? "PDF" : "picture"} to your downloads. Then LinkedIn opens with your caption.`;
+    $("share-go").textContent = viaMenu() ? "Share" : "Open LinkedIn";
   }
 
   $("share").onclick = () => {
@@ -205,7 +205,12 @@
     }
     $("all-label").textContent = `All ${cards.length} cards in one picture`;
     showChoices();
-    dialog.showModal();
+    if (viaMenu()) dialog.showModal();
+    else {
+      // Straight to LinkedIn with all the cards. The other choices are one press away afterwards.
+      dialog.querySelector("[name=what][value=all]").checked = true;
+      startSharing();
+    }
   };
 
   // Each step is a list of plain text and <b> parts.
@@ -222,7 +227,31 @@
     if (blob) $("share-preview").src = URL.createObjectURL(blob);
     $("share-pick").hidden = true;
     $("share-add").hidden = false;
+    if (!dialog.open) dialog.showModal();
     $("share-title").focus();
+  }
+
+  // Browsers only allow copying a picture while this page is in front, so copy before opening LinkedIn.
+  async function copyPicture(blob) {
+    try {
+      // Don't wait long: browsers block the LinkedIn window if it opens too late after the press.
+      await Promise.race([
+        navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Copying took too long.")), 1500)),
+      ]);
+      return true;
+    } catch { return false; }
+  }
+
+  // Returns false if the browser blocked the window. The Open LinkedIn button still works then.
+  function openLinkedIn(url) {
+    const width = Math.max(600, Math.min(1000, screen.availWidth - 520));
+    const left = (screen.availLeft || 0) + screen.availWidth - width;
+    const win = window.open("", "_blank", `popup,width=${width},height=${screen.availHeight},left=${left},top=${screen.availTop || 0}`);
+    if (!win) return false;
+    win.opener = null;
+    win.location.href = url;
+    return true;
   }
 
   async function shareNow() {
@@ -237,18 +266,31 @@
       return;
     }
 
-    $("share-open").href = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`;
+    const url = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`;
+    $("share-open").href = url;
     const file = await make();
+    const copied = !pdf && await copyPicture(file);
     save(file, name);
+    const opened = openLinkedIn(url);
+    $("share-open").textContent = opened ? "Open LinkedIn again" : "Open LinkedIn";
+    const first = opened ? [] : [["Press ", ["Open LinkedIn"], " below."]];
     if (pdf) {
       showAdding("Your PDF is saved. Now add it to your post", [
-        ["Press ", ["Open LinkedIn"], " below."],
+        ...first,
         ["In the post, press ", ["+"], " and choose ", ["Add a document"], "."],
         ["Pick ", [name], " from your downloads, give it a title, then press Post."],
       ]);
+    } else if (copied) {
+      const keys = /Mac/.test(navigator.platform) ? "Cmd + V" : "Ctrl + V";
+      showAdding("Now paste your cards into the post", [
+        ...first,
+        ["Click in the post under your caption and press ", [keys], "."],
+        ["Press Post."],
+        ["If nothing appears, press the ", ["picture icon"], " and pick ", [name], " from your downloads."],
+      ], file);
     } else {
       showAdding("Your picture is saved. Now add it to your post", [
-        ["Press ", ["Open LinkedIn"], " below."],
+        ...first,
         ["In the post, press the ", ["picture icon"], " at the bottom."],
         ["Pick ", [name], " from your downloads."],
         ["Press Next, then Post."],
@@ -258,18 +300,22 @@
 
   dialog.addEventListener("change", showChoices);
   $("share-close").onclick = () => dialog.close();
-  $("share-go").onclick = async () => {
-    $("share-go").disabled = true;
+  $("share-other").onclick = showChoices;
+
+  async function startSharing() {
+    $("share").disabled = $("share-go").disabled = true;
     try { await shareNow(); }
     catch (error) {
       if (error.name !== "AbortError") { // AbortError: closed the share menu
         console.warn("Sharing failed:", error.message);
         $("share-note").textContent = "That didn't work. Please try again, or download the card instead.";
         $("share-note").hidden = false;
+        if (!dialog.open) dialog.showModal();
       }
     }
-    $("share-go").disabled = false;
-  };
+    $("share").disabled = $("share-go").disabled = false;
+  }
+  $("share-go").onclick = startSharing;
 
   // ---------- Themes ----------
 

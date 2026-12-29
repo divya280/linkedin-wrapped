@@ -13,9 +13,10 @@ There is nothing to install. You can also download this repository and open `ind
 2. Press **Next** and choose a theme: Classic, Movie, Newspaper, Night Sky, Y2K Desktop, Sunset City, or
    your own mix of font, colours, background, shape and icon. Every theme shows the same numbers.
 3. Press **Next** to see your cards. You can change the theme or go back to your details at any time.
-4. Download any card, or press **Share on LinkedIn**. Share all your cards as
-   one picture or a swipeable PDF, or just one card. LinkedIn doesn't let websites attach pictures, so the page shows
-   you how to add them.
+4. Download any card, or press **Share on LinkedIn**. LinkedIn opens with
+   your caption and all your cards are copied as one picture, ready to paste into the post. You can also
+   share a swipeable PDF or just one card. LinkedIn doesn't let websites attach pictures, so adding them
+   is the one step you do yourself.
 
 The analytics export also adds cards for the people you reached, a post that stood out, engagement with
 your best day, and who follows you.
