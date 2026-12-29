@@ -5,6 +5,7 @@ const { deflateRawSync } = require("node:zlib");
 require("../data.js");
 require("../pdf.js");
 require("../themes.js");
+require("../cards.js");
 const { readFiles, merge, summarize, parseCsv, parseDate, isDayFirst } = globalThis.WrappedData;
 
 const read = async (...files) => (await readFiles(files)).data;
@@ -213,3 +214,59 @@ test("every theme shows the same numbers and copes with missing ones", () => {
   assert.ok(isValid(START));
   for (const bad of [null, {}, { ...START, font: "toString" }, { ...START, bg: "red" }]) assert.equal(isValid(bad), false);
 });
+
+test("custom themes: every option draws every card, in readable colours", () => {
+  const T = globalThis.WrappedThemes;
+  const data = { name: "Asha", year: 2026, impressions: 900, impressionsByMonth: [9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 891], followers: 3, views: 5, viewsPeriod: "90",
+    companies: [{ label: "Acme", count: 14 }], posts: 2, comments: 9, topPost: { date: { m: 1, d: 2 }, impressions: 80, reactions: 4, comments: 1, outside: 7 } };
+  const choices = { font: Object.keys(T.FONTS), small: ["Same", ...Object.keys(T.FONTS)], pattern: T.PATTERNS, shape: Object.keys(T.SHAPES), icon: Object.keys(T.ICONS),
+    layout: T.LAYOUTS, frame: T.FRAMES, back: T.BACKS, way: T.WAYS, change: T.CHANGES, motion: T.MOTIONS, pace: Object.keys(T.PACES) };
+  const looks = Object.values(T.LOOKS).map((l) => ({ ...T.START, ...l }));
+  for (const [key, values] of Object.entries(choices)) for (const v of values) for (const layout of T.LAYOUTS) looks.push({ ...T.START, back: "Fade", layout, [key]: v });
+  for (const look of looks) {
+    assert.ok(T.isValid(look), JSON.stringify(look));
+    const cards = T.build(data, "custom", look).map((c) => c.svg("foot"));
+    assert.equal(cards.length, 8);
+    for (const svg of cards) assert.doesNotMatch(svg, /undefined|NaN|null|Infinity/, JSON.stringify(look));
+    for (const shown of ["900", "80", "14"]) assert.ok(cards.join("").includes(`>${shown}<`), shown);
+  }
+  const said = T.build(data, "custom", { ...T.START, words: { views: "<i>Fans</i>" } }).map((c) => c.svg("") + c.label).join("");
+  assert.ok(said.includes("Fans") && !said.split("</svg>")[3].includes("<i>"));
+});
+
+test("turning a colour", () => {
+  const { turn } = globalThis.WrappedThemes;
+  for (const c of ["#263c8f", "#ffd9e4", "#808080", "#000000", "#ffffff"]) for (const by of [0, 360]) assert.equal(turn(c, by), c);
+  assert.deepEqual([turn("#ff0000", 120), turn("#ff0000", 240), turn("#808080", 90)], ["#00ff00", "#0000ff", "#808080"]);
+});
+
+test("a theme saved by an older version keeps its choices and gains the new ones", () => {
+  const { clean, isValid, START } = globalThis.WrappedThemes;
+  const old = { title: "Hi", font: "Tall", bg: "#101010", fg: "#ffffff", hi: "#ff5a7a", pattern: "Dots", shape: "Hexagon", icon: "Case" };
+  assert.deepEqual(clean(old), { ...START, ...old });
+  for (const odd of [null, "x", { font: "toString", tint: 900, words: { nope: "x" } }]) assert.ok(isValid(clean(odd)));
+});
+
+test("every theme: a caption can be changed on every card, and no number changes with it", () => {
+  const { NAMES, START, build, noNumbers } = globalThis.WrappedThemes;
+  const data = { name: "Asha", year: 2026, impressions: 48210, impressionsByMonth: [1900, 2400, 3100, 2800, 4200, 3600, 2100, 3900, 5200, 9800, 6100, 3110], followers: 312, views: 1284,
+    viewsPeriod: "90", connections: 186, reach: 15730, engagements: 1935, companies: [{ label: "Acme", count: 14 }], invitesSent: 71, courses: 18, courseTitles: ["Maths"], posts: 21, comments: 94,
+    topPost: { date: { m: 10, d: 14 }, impressions: 8460, reactions: 214, comments: 37, outside: 68 }, audience: [{ group: "location", label: "Pune", percent: "41%" }] };
+  const figures = (svg) => (svg.replace(/<svg[^>]*>/, "").match(/>[^<]+</g) || []).flatMap((s) => s.match(/\d[\d,]*/g) || []).sort().join();
+  for (const theme of Object.keys(NAMES).filter((t) => t !== "classic")) {
+    const plain = build(data, theme, START);
+    plain.forEach((card, i) => {
+      const own = { [card.key]: "Zebra" };
+      const look = { ...START, words: own, title: card.key === "cover" ? "Zebra" : START.title };
+      const changed = build({ ...data, captions: own }, theme, look)[i];
+      assert.equal(changed.svg("").split("Zebra").length, 2, `${theme} ${card.key}`);
+      const usual = (card.usual.match(/\d+/g) || []).sort().join();
+      if (!usual) assert.equal(figures(changed.svg("")), figures(card.svg("")), `${theme} ${card.key}`);
+    });
+  }
+  const classic = globalThis.WrappedCards.build({ ...data, captions: { reach: "Zebra" } });
+  assert.ok(classic.every((c) => c.key && typeof c.usual === "string") && classic.filter((c) => c.label.startsWith("Zebra. You reached 15,730")).length === 1);
+  assert.equal(new Set(classic.map((c) => c.key)).size, classic.length);
+  assert.deepEqual(["99,999 views", "My 2026", "Top \u0661\u0662", "in 20260", "41% up", "2026, done"].map((s) => noNumbers(s, 2026)), [" views", "My 2026", "Top ", "in ", " up", "2026, done"]);
+});
+

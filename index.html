@@ -3,36 +3,80 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0d1117">
   <title>LinkedIn Wrapped</title>
   <meta name="description" content="Turn your year on LinkedIn into cards you can share. Runs entirely in your browser.">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main id="details">
-    <h1>Your year on LinkedIn, wrapped</h1>
+    <section class="hero">
+      <div class="pitch">
+        <svg class="in" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+        <h1>Your year on LinkedIn, wrapped</h1>
+        <p class="lead">Turn your posts, followers and connections into cards worth sharing.</p>
+        <div class="start">
+          <button type="button" class="button" id="begin">Make my Wrapped</button>
+          <button type="button" id="example">See an example</button>
+        </div>
+        <p class="promise">Free, with no login. Your files never leave your browser.</p>
+      </div>
+      <div class="fan" id="fan" role="group" aria-label="See an example in a theme">
+        <button type="button" data-theme="newspaper"><img src="cards/newspaper.webp" width="480" height="853" alt="Newspaper theme"></button>
+        <button type="button" data-theme="city"><img src="cards/city.webp" width="480" height="853" alt="Sunset City theme"></button>
+        <button type="button" data-theme="movie"><img src="cards/movie.webp" width="480" height="853" alt="Movie theme"></button>
+        <button type="button" data-theme="y2k"><img src="cards/y2k.webp" width="480" height="853" alt="Y2K Desktop theme"></button>
+        <button type="button" data-theme="night"><img src="cards/night.webp" width="480" height="853" alt="Night Sky theme"></button>
+      </div>
+      <div class="year" id="year" aria-hidden="true"></div>
+    </section>
     <form id="form" autocomplete="off">
+      <h2 id="make" tabindex="-1">Make yours</h2>
       <div class="pair">
         <label>Your name <input name="name" maxlength="40"></label>
         <label>Year <select name="year"></select></label>
       </div>
 
       <fieldset>
-        <legend>Add your LinkedIn files</legend>
+        <legend>Get your LinkedIn files</legend>
+        <p class="hint">Either one works. Both together make the most cards.</p>
+        <div class="sources">
+          <div>
+            <h3>Analytics</h3>
+            <p class="ready">Ready right away</p>
+            <p>Views, people reached, top post, followers and who they are.</p>
+            <ol>
+              <li>Open your <a href="https://www.linkedin.com/analytics/creator/content/" target="_blank" rel="noopener">post analytics</a>.</li>
+              <li>Choose the longest period.</li>
+              <li>Press Export to get an Excel file.</li>
+            </ol>
+          </div>
+          <div>
+            <h3>Your data</h3>
+            <p class="ready later">Can take a day</p>
+            <p>Connections, companies, invitations, courses, posts, comments and reactions.</p>
+            <ol>
+              <li>Open <a href="https://www.linkedin.com/mypreferences/d/download-my-data" target="_blank" rel="noopener">Get a copy of your data</a>.</li>
+              <li>Request the archive.</li>
+              <li>Download the ZIP. A small part comes first and the rest later.</li>
+            </ol>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Add them here</legend>
         <div class="drop" id="drop">
-          <p>Drop your LinkedIn ZIP and Excel file here, or pick both together</p>
+          <p>Drop your ZIP and Excel file here, or pick both together</p>
           <label class="pick"><input type="file" id="files" multiple accept=".zip,.xlsx,.csv"><span id="pick-text">Choose files</span></label>
         </div>
-        <p class="hint">Files stay on this device, even if your browser calls it an upload.</p>
+        <p class="hint">Files stay on this device, even if your browser calls it an upload. Your messages are never opened. An unzipped folder works too.</p>
         <ul id="added" aria-label="Files you added"></ul>
         <ul id="status" aria-live="polite"></ul>
-        <details>
-          <summary>How do I get the files?</summary>
-          <p><b>Analytics (.xlsx), ready right away:</b> open your <a href="https://www.linkedin.com/analytics/creator/content/" target="_blank" rel="noopener">post analytics</a>, choose the longest period, then Export.</p>
-          <p><b>Your data (.zip), can take a day:</b> open <a href="https://www.linkedin.com/mypreferences/d/download-my-data" target="_blank" rel="noopener">Get a copy of your data</a> and request the archive. LinkedIn sends a small part first, then connections and posts later. You can add the ZIP as it is or drag its unzipped folder into the box. Your messages are never opened.</p>
-        </details>
         <details id="typed">
-          <summary>See or type your numbers</summary>
-          <p>Find these on your <a href="https://www.linkedin.com/dashboard/" target="_blank" rel="noopener">LinkedIn dashboard</a>. Profile views aren't in LinkedIn's files, so add them here if you want them. Blanks are skipped.</p>
+          <summary>No files? See or type your numbers</summary>
+          <p>Find these on your <a href="https://www.linkedin.com/dashboard/" target="_blank" rel="noopener">LinkedIn dashboard</a>. Profile views aren't in LinkedIn's files, so add them here if you want them. Blanks are skipped. Numbers read from your files are locked.</p>
           <div class="pair">
             <label>Post impressions <input name="impressions" inputmode="numeric"></label>
             <label>New followers <input name="followers" inputmode="numeric"></label>
@@ -50,7 +94,6 @@
 
       <p class="message" id="missing" role="alert" hidden></p>
       <div class="ends">
-        <button type="button" class="link" id="example">See an example</button>
         <button type="submit" class="button" id="to-theme">Next: choose a theme <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button>
       </div>
     </form>
@@ -58,20 +101,30 @@
 
   <section id="wrapped" aria-label="Your cards" hidden>
     <div class="top">
-      <button type="button" id="edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg> Edit details</button>
-      <button type="button" id="change-theme">Change theme</button>
+      <button type="button" class="round" id="edit" aria-label="Back to your details" title="Back to your details"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>
     </div>
     <div class="stage">
       <button type="button" class="round" id="prev" aria-label="Previous card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>
       <div class="story">
         <div class="progress" id="progress" aria-hidden="true"></div>
-        <canvas id="card" width="1080" height="1920" role="img"></canvas>
+        <div class="frame"><canvas id="card" width="1080" height="1920" role="img"></canvas></div>
       </div>
       <button type="button" class="round" id="next" aria-label="Next card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button>
     </div>
+    <form id="caption-form" autocomplete="off" hidden>
+      <label for="caption">Caption</label>
+      <div>
+        <input id="caption" maxlength="40" aria-describedby="caption-note">
+        <button type="submit" class="button">Done</button>
+      </div>
+      <p id="caption-note" role="status"></p>
+    </form>
     <div class="actions">
-      <button type="button" id="save">Download this card</button>
-      <button type="button" id="share" class="button">Share on LinkedIn</button>
+      <button type="button" class="tool" id="edit-caption" aria-label="Edit caption"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13.5 6.5l4 4"/></svg></span>Caption</button>
+      <button type="button" class="tool" id="play"></button>
+      <button type="button" class="tool" id="save" aria-label="Save this card"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></span>Save</button>
+      <button type="button" class="tool" id="change-theme" aria-label="Change theme"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2.2-1 1.8-2.2-.5-1.5.4-2.8 2-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10zM7.5 12v.01M10 7.8v.01M15 8v.01"/></svg></span>Theme</button>
+      <button type="button" id="share" class="button"><svg class="in" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg> Share on LinkedIn</button>
     </div>
     <p id="note" aria-live="polite"></p>
   </section>
@@ -118,32 +171,103 @@
         <button type="button" class="round" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       </div>
       <div class="maker">
-        <div>
-          <label>Title on the first card <input name="title" maxlength="40"></label>
-          <fieldset><legend>Font</legend><div class="options" id="fonts"></div></fieldset>
-          <fieldset><legend>Colours</legend>
-            <div class="options" id="palettes"></div>
-            <div class="colours">
-              <label>Background <input type="color" name="bg"></label>
-              <label>Text <input type="color" name="fg"></label>
-              <label>Highlight <input type="color" name="hi"></label>
-            </div>
-            <p class="hint" id="colour-note" role="status"></p>
-          </fieldset>
-          <fieldset><legend>Background pattern</legend><div class="options" id="patterns"></div></fieldset>
-          <fieldset><legend>Shape</legend><div class="options" id="shapes"></div></fieldset>
-          <fieldset><legend>Icon</legend><div class="options" id="icons"></div></fieldset>
+        <div class="show">
+          <div class="big">
+            <button type="button" class="round" id="see-prev" aria-label="Previous card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>
+            <canvas id="see" width="540" height="960" role="img"></canvas>
+            <button type="button" class="round" id="see-next" aria-label="Next card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button>
+          </div>
+          <div class="previews" id="previews"></div>
+          <div class="quick">
+            <button type="button" id="surprise">Surprise me</button>
+            <button type="button" id="undo" disabled>Undo</button>
+          </div>
         </div>
-        <div class="previews" id="previews" aria-hidden="true"></div>
+        <div class="settings">
+          <div class="tabs" id="tabs" role="tablist" aria-label="Theme settings"></div>
+          <section data-tab="Looks">
+            <p class="hint">Start from a finished look, then change anything you like. Your words stay.</p>
+            <div id="looks"></div>
+          </section>
+          <section data-tab="Colours">
+            <fieldset><legend>Ready-made sets</legend><div class="options" id="palettes"></div></fieldset>
+            <fieldset><legend>Your colours</legend>
+              <div class="colours">
+                <label>Background <input type="color" name="bg"></label>
+                <label>Text <input type="color" name="fg"></label>
+                <label>Highlight <input type="color" name="hi"></label>
+              </div>
+              <p class="hint" id="colour-note" role="status"></p>
+            </fieldset>
+            <fieldset><legend>From card to card</legend><div class="options" id="changes"></div></fieldset>
+          </section>
+          <section data-tab="Background">
+            <fieldset><legend>Behind everything</legend><div class="options" id="backs"></div>
+              <div id="fade-set" class="more">
+                <div class="colours"><label>Fades into <input type="color" name="bg2"></label></div>
+                <div class="options" id="ways"></div>
+              </div>
+              <div id="photo-set" class="more">
+                <label class="pick"><input type="file" id="photo" accept="image/*"><span id="photo-text">Choose a photo</span></label>
+                <button type="button" class="link" id="photo-clear">Remove photo</button>
+                <p class="hint" id="photo-note" role="status">Your photo stays on this device.</p>
+                <label>Colour over the photo <input type="range" name="tint" min="40" max="95"></label>
+                <p class="hint">Move this up if your text is hard to read.</p>
+              </div>
+            </fieldset>
+            <fieldset><legend>Pattern</legend><div class="options" id="patterns"></div>
+              <div id="pattern-set" class="more sliders">
+                <label>Strength <input type="range" name="strength" min="10" max="100"></label>
+                <label>Size <input type="range" name="scale" min="100" max="300"></label>
+              </div>
+            </fieldset>
+          </section>
+          <section data-tab="Layout">
+            <fieldset><legend>Arrangement</legend><div class="options" id="layouts"></div></fieldset>
+            <fieldset><legend>Border</legend><div class="options" id="frames"></div></fieldset>
+          </section>
+          <section data-tab="Fonts">
+            <fieldset><legend>Titles and numbers</legend><div class="options" id="fonts"></div></fieldset>
+            <fieldset><legend>Smaller text</legend><div class="options" id="smalls"></div></fieldset>
+          </section>
+          <section data-tab="Shapes">
+            <fieldset><legend>Shape</legend><div class="options" id="shapes"></div></fieldset>
+            <fieldset><legend>Icon</legend><div class="options" id="icons"></div>
+              <label class="more emoji">Or use your own emoji <input name="emoji" maxlength="24"></label>
+            </fieldset>
+          </section>
+          <section data-tab="Motion">
+            <fieldset><legend>How cards come in</legend><div class="options" id="motions"></div></fieldset>
+            <fieldset id="pace-set"><legend>Speed</legend><div class="options" id="paces"></div></fieldset>
+            <p class="more"><button type="button" id="replay">Play it again</button></p>
+            <p class="hint">Cards move on screen. Pictures you download or share stay still.</p>
+          </section>
+          <section data-tab="Words">
+            <label>Title on the first card <input name="title" maxlength="40"></label>
+            <fieldset><legend>Card titles</legend>
+              <p class="hint">Leave one empty to use the title shown. Numbers can't be added.</p>
+              <div class="pair" id="words"></div>
+            </fieldset>
+          </section>
+        </div>
       </div>
       <div class="ends stay">
         <button type="button" id="maker-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg> Back</button>
-        <button type="button" id="surprise">Surprise me</button>
         <button type="submit" class="button">Next: see my cards <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button>
       </div>
     </form>
   </dialog>
-  <footer>Not affiliated with LinkedIn. Your data never leaves your browser unless you share it.</footer>
+  <footer>
+    <div class="credit">
+      <svg viewBox="0 0 41 35" aria-hidden="true"><rect x="6" y="0" width="5" height="5" rx="1" fill="#4a9ff0"/><rect x="12" y="0" width="5" height="5" rx="1" fill="#70b5f9"/><rect x="24" y="0" width="5" height="5" rx="1" fill="#4a9ff0"/><rect x="30" y="0" width="5" height="5" rx="1" fill="#70b5f9"/><rect x="0" y="6" width="5" height="5" rx="1" fill="#70b5f9"/><rect x="6" y="6" width="5" height="5" rx="1" fill="#2b87e3"/><rect x="12" y="6" width="5" height="5" rx="1" fill="#4a9ff0"/><rect x="18" y="6" width="5" height="5" rx="1" fill="#70b5f9"/><rect x="24" y="6" width="5" height="5" rx="1" fill="#2b87e3"/><rect x="30" y="6" width="5" height="5" rx="1" fill="#4a9ff0"/><rect x="36" y="6" width="5" height="5" rx="1" fill="#70b5f9"/><rect x="0" y="12" width="5" height="5" rx="1" fill="#4a9ff0"/><rect x="6" y="12" width="5" height="5" rx="1" fill="#70b5f9"/><rect x="12" y="12" width="5" height="5" rx="1" fill="#2b87e3"/><rect x="18" y="12" width="5" height="5" rx="1" fill="#4a9ff0"/><rect x="24" y="12" width="5" height="5" rx="1" fill="#70b5f9"/><rect x="30" y="12" width="5" height="5" rx="1" fill="#2b87e3"/><rect x="36" y="12" width="5" height="5" rx="1" fill="#4a9ff0"/><rect x="6" y="18" width="5" height="5" rx="1" fill="#4a9ff0"/><rect x="12" y="18" width="5" height="5" rx="1" fill="#70b5f9"/><rect x="18" y="18" width="5" height="5" rx="1" fill="#2b87e3"/><rect x="24" y="18" width="5" height="5" rx="1" fill="#4a9ff0"/><rect x="30" y="18" width="5" height="5" rx="1" fill="#70b5f9"/><rect x="12" y="24" width="5" height="5" rx="1" fill="#4a9ff0"/><rect x="18" y="24" width="5" height="5" rx="1" fill="#70b5f9"/><rect x="24" y="24" width="5" height="5" rx="1" fill="#2b87e3"/><rect x="18" y="30" width="5" height="5" rx="1" fill="#4a9ff0"/></svg>
+      <p>Wrapped up by <b>divya280</b></p>
+      <nav aria-label="Find divya280">
+        <a href="https://github.com/divya280" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.linkedin.com/in/divyashreev2205" target="_blank" rel="noopener"><svg class="in" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg> LinkedIn</a>
+      </nav>
+    </div>
+    Not affiliated with LinkedIn. Your data never leaves your browser unless you share it.
+  </footer>
   <script src="data.js"></script>
   <script src="cards.js"></script>
   <script src="svg.js"></script>
