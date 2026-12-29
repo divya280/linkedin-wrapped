@@ -3,12 +3,14 @@
 
   const { readFiles, merge, summarize } = globalThis.WrappedData;
   const { build, draw } = globalThis.WrappedCards;
+  const Themes = globalThis.WrappedThemes;
   const { makePdf } = globalThis.WrappedPdf;
   const $ = (id) => document.getElementById(id);
   const form = $("form"), canvas = $("card");
   const NUMBERS = ["impressions", "followers", "views", "connections", "posts", "comments", "reactions"];
   // Only known from files, so they have no box to type in.
-  const FROM_FILES = ["invitesSent", "invitesReceived", "courses", "courseTitles", "follows"];
+  const FROM_FILES = ["invitesSent", "invitesReceived", "courses", "courseTitles", "follows",
+    "reach", "reachPeriod", "topPost", "engagements", "bestDay", "audience"];
 
   const SAMPLE = {
     name: "Asha", impressions: 48210, followers: 312, views: 1284, viewsPeriod: "90",
@@ -17,12 +19,22 @@
     connectionsByMonth: [9, 12, 21, 11, 14, 8, 6, 13, 19, 41, 22, 10],
     companies: [{ label: "Northwind", count: 14 }, { label: "Contoso", count: 9 }, { label: "Fabrikam", count: 7 },
       { label: "Tailspin Toys", count: 4 }, { label: "Litware", count: 3 }],
+    reach: 15730, engagements: 1935, bestDay: { date: { m: 10, d: 14 }, impressions: 3120 },
+    topPost: { date: { m: 10, d: 14 }, impressions: 8460, reactions: 214, comments: 37, outside: 68 },
+    audience: [{ group: "location", label: "Greater Chennai Area", percent: "41%" },
+      { group: "industry", label: "Software Development", percent: "26%" }, { group: "seniority", label: "Senior", percent: "31%" }],
   };
 
   // ---------- State ----------
 
-  const raw = {};        // rows read from the user's files
+  let raw = {};        // rows read from the user's files
   let fromFiles = {};    // yearly totals worked out from those rows
+  let theme = "", custom = { ...Themes.START };
+  try { // the theme someone made last time
+    const saved = JSON.parse(localStorage.getItem("wrapped-theme"));
+    if (Themes.isValid(saved)) custom = saved;
+  } catch { /* nothing saved, or saving is blocked */ }
+  let exampleOnly = false; // "See an example" was pressed
   let cards = [], index = 0, frame = 0, isSample = true;
 
   const thisYear = new Date().getFullYear();
@@ -42,8 +54,8 @@
       d.companies = fromFiles.companies;
     }
     for (const n of FROM_FILES) d[n] = fromFiles[n];
-    isSample = ![...NUMBERS, "invitesSent", "invitesReceived", "courses", "follows"].some((n) => d[n]);
-    return isSample ? { ...SAMPLE, year: d.year, name: d.name || SAMPLE.name } : d;
+    isSample = exampleOnly || ![...NUMBERS, "invitesSent", "invitesReceived", "courses", "follows", "reach", "topPost", "engagements"].some((n) => d[n]);
+    return isSample ? { ...SAMPLE, year: d.year, name: exampleOnly ? SAMPLE.name : d.name || SAMPLE.name } : d;
   }
 
   // ---------- Showing cards ----------
@@ -57,8 +69,8 @@
     $("progress").innerHTML = cards.map((_, i) => `<i class="${i <= index ? "on" : ""}"></i>`).join("");
     $("prev").disabled = index === 0;
     $("next").disabled = index === cards.length - 1;
-    $("note").className = "hint";
-    $("note").textContent = isSample ? "This is an example. Add a number to see your own." : "";
+    $("note").className = "";
+    $("note").textContent = isSample ? "These are example cards. Press Edit details to add your own." : "";
 
     if (!animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return draw(canvas, card, 1, footer());
     const start = performance.now();
@@ -72,7 +84,7 @@
   }
 
   function refresh() {
-    cards = build(current());
+    cards = !theme || theme === "classic" ? build(current()) : Themes.build(current(), theme, custom);
     index = Math.min(index, cards.length - 1);
     show(false);
   }
@@ -88,7 +100,7 @@
   $("next").onclick = () => go(1);
   canvas.onclick = (e) => go(e.offsetX < canvas.clientWidth / 3 ? -1 : 1);
   document.addEventListener("keydown", (e) => {
-    if (dialog.open || e.target.closest("input, select, textarea")) return;
+    if ($("wrapped").hidden || dialog.open || themeDialog.open || e.target.closest("input, select, textarea")) return;
     if (e.key === "ArrowLeft") go(-1);
     if (e.key === "ArrowRight") go(1);
   });
@@ -114,7 +126,7 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  // Every card side by side in one picture, because only one picture can be copied at a time.
+  // Every card side by side in one picture, so there is only one file to add to a post.
   function allCardsImage() {
     const w = 540, h = 960, gap = 36, n = cards.length;
     // Pick the grid closest to a slightly wide picture, with few empty places.
@@ -164,8 +176,9 @@
   };
 
   // ---------- Sharing ----------
-  // LinkedIn lets a web page fill in the caption but not attach a picture, so the user adds
-  // it. The steps are shown before LinkedIn opens, because it opens on top of this page.
+  // LinkedIn lets a web page fill in the caption but not attach a picture, so the user adds it.
+  // First the cards are saved. Then the steps are shown, and only after that does
+  // LinkedIn open, because it covers this page.
 
   const dialog = $("share-dialog");
   // Phones can pass pictures straight to the LinkedIn app through the share menu.
@@ -174,88 +187,280 @@
 
   const choice = () => dialog.querySelector("[name=what]:checked").value;
 
-  function showSteps() {
-    const pdf = choice() === "pdf", what = choice() === "all" ? "cards are" : "card is";
-    const steps = viaMenu()
-      ? ["Press the button below.", "Choose LinkedIn in the menu.", "Press Post."]
-      : pdf
-        ? ["Press the button below. Your cards download as a PDF, and LinkedIn opens.",
-          "In the post, press the + button and choose Add a document.",
-          "Pick the PDF from your downloads, give it a title, then press Post."]
-        : [`Press the button below. Your ${what} copied, and LinkedIn opens.`,
-          "Click in the post and press Ctrl+V (Cmd+V on a Mac) to add the picture.", "Press Post."];
-    $("steps").replaceChildren(...steps.map((s) => Object.assign(document.createElement("li"), { textContent: s })));
-    $("share-go").textContent = viaMenu() ? "Share" : pdf ? "Download PDF and open LinkedIn" : "Copy and open LinkedIn";
+  function showChoices() {
+    const pdf = choice() === "pdf";
+    $("share-title").textContent = "Share on LinkedIn";
+    $("share-pick").hidden = false;
+    $("share-add").hidden = true;
     $("share-note").hidden = true;
+    $("share-how").textContent = viaMenu() ? "Choose LinkedIn in the menu that opens."
+      : `This saves the ${pdf ? "PDF" : "picture"} to your downloads. Next, we'll show you how to add it to your post.`;
+    $("share-go").textContent = viaMenu() ? "Share" : pdf ? "Save my PDF" : "Save my picture";
   }
 
   $("share").onclick = () => {
     if (isSample) {
-      tell("These are example cards. Type at least one of your own numbers, then share.");
-      form.impressions.focus();
+      tell("These are example cards. Press Edit details and add your own, then share.");
       return;
     }
     $("all-label").textContent = `All ${cards.length} cards in one picture`;
-    showSteps();
+    showChoices();
     dialog.showModal();
   };
 
+  // Each step is a list of plain text and <b> parts.
+  function showAdding(title, steps, blob) {
+    const line = (parts) => {
+      const el = document.createElement("li");
+      el.append(...parts.map((p) => (typeof p === "string" ? p : Object.assign(document.createElement("b"), { textContent: p[0] }))));
+      return el;
+    };
+    $("share-title").textContent = title;
+    $("steps").replaceChildren(...steps.map((s) => line(s)));
+    URL.revokeObjectURL($("share-preview").src);
+    $("share-preview").hidden = !blob;
+    if (blob) $("share-preview").src = URL.createObjectURL(blob);
+    $("share-pick").hidden = true;
+    $("share-add").hidden = false;
+    $("share-title").focus();
+  }
+
   async function shareNow() {
-    const what = choice();
-    const picture = () => (what === "all" ? allCardsImage() : cardImage(index));
-    const pictureName = fileName(what === "all" ? "-all.png" : `-${index + 1}.png`);
+    const what = choice(), pdf = what === "pdf";
+    const make = () => (pdf ? allCardsPdf() : what === "all" ? allCardsImage() : cardImage(index));
+    const name = fileName(pdf ? ".pdf" : what === "all" ? "-all.png" : `-${index + 1}.png`);
     const text = `My ${form.year.value} on LinkedIn, wrapped. #LinkedInWrapped`;
-    const note = $("share-note");
 
     if (viaMenu()) {
-      const files = what === "pdf"
-        ? [new File([await allCardsPdf()], fileName(".pdf"), { type: "application/pdf" })]
-        : [new File([await picture()], pictureName, { type: "image/png" })];
-      await navigator.share({ files, text });
+      await navigator.share({ files: [new File([await make()], name, { type: pdf ? "application/pdf" : "image/png" })], text });
       dialog.close();
       return;
     }
 
-    let done, copied = false;
-    if (what === "pdf") {
-      save(await allCardsPdf(), fileName(".pdf"));
-      done = "PDF downloaded. In your LinkedIn post, press + and choose Add a document.";
+    $("share-open").href = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`;
+    const file = await make();
+    save(file, name);
+    if (pdf) {
+      showAdding("Your PDF is saved. Now add it to your post", [
+        ["Press ", ["Open LinkedIn"], " below."],
+        ["In the post, press ", ["+"], " and choose ", ["Add a document"], "."],
+        ["Pick ", [name], " from your downloads, give it a title, then press Post."],
+      ]);
     } else {
-      try {
-        await navigator.clipboard.write([new ClipboardItem({ "image/png": picture() })]);
-        copied = true;
-        done = "Copied. Click in your LinkedIn post and press Ctrl+V (Cmd+V on a Mac).";
-      } catch (error) {
-        console.warn("Copy failed:", error.message);
-        save(await picture(), pictureName);
-        done = "Your browser blocked copying, so the picture was downloaded. Add it to your post as a photo.";
-      }
+      showAdding("Your picture is saved. Now add it to your post", [
+        ["Press ", ["Open LinkedIn"], " below."],
+        ["In the post, press the ", ["picture icon"], " at the bottom."],
+        ["Pick ", [name], " from your downloads."],
+        ["Press Next, then Post."],
+      ], file);
     }
-    const url = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`;
-    const opened = window.open(url, "_blank");
-    if (opened) opened.opener = null;
-
-    const link = Object.assign(document.createElement("a"), { href: url, target: "_blank", rel: "noopener", textContent: "Open LinkedIn" });
-    note.replaceChildren(done + " ", link);
-    if (copied) {
-      const button = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: "download the picture" });
-      button.onclick = async () => save(await picture(), pictureName);
-      note.append(". If pasting doesn't work, ", button, " and add it as a photo.");
-    }
-    note.hidden = false;
   }
 
-  dialog.addEventListener("change", showSteps);
+  dialog.addEventListener("change", showChoices);
   $("share-close").onclick = () => dialog.close();
-  $("share-go").onclick = () => shareNow().catch((error) => {
-    if (error.name === "AbortError") return; // closed the share menu
-    $("share-note").textContent = "That didn't work. Please try again, or use Download image.";
-    $("share-note").hidden = false;
+  $("share-go").onclick = async () => {
+    $("share-go").disabled = true;
+    try { await shareNow(); }
+    catch (error) {
+      if (error.name !== "AbortError") { // AbortError: closed the share menu
+        console.warn("Sharing failed:", error.message);
+        $("share-note").textContent = "That didn't work. Please try again, or download the card instead.";
+        $("share-note").hidden = false;
+      }
+    }
+    $("share-go").disabled = false;
+  };
+
+  // ---------- Themes ----------
+
+  const themeDialog = $("theme-dialog"), maker = $("maker");
+  const FONT_SHEET = "https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@700&family=Caveat:wght@700"
+    + "&family=Figtree:wght@400;900&family=Fredoka:wght@400;600&family=Josefin+Sans:wght@400;700&family=Kaushan+Script"
+    + "&family=Old+Standard+TT:wght@400;700&family=Oswald:wght@400;700&family=Pacifico&family=Playfair+Display:wght@400;800"
+    + "&family=Press+Start+2P&family=Space+Mono:wght@400;700&family=UnifrakturCook:wght@700&family=VT323&display=swap";
+  let sheet;
+
+  // Gets a theme's fonts, for at most 4 seconds. Without them the cards use the device's own fonts.
+  function fontsFor(name) {
+    if (name === "classic") return Promise.resolve();
+    sheet ||= new Promise((done) => {
+      const link = Object.assign(document.createElement("link"), { rel: "stylesheet", href: FONT_SHEET });
+      link.onload = link.onerror = done;
+      document.head.append(link);
+    });
+    const load = sheet.then(() => Promise.allSettled(Themes.faces(name, custom).map((f) => document.fonts.load(f))));
+    return Promise.race([load, new Promise((done) => setTimeout(done, 4000))]);
+  }
+
+  function picture(cardsOf, i, width) {
+    const out = document.createElement("canvas");
+    out.width = width;
+    out.height = (width * 16) / 9;
+    if (cardsOf[i].paint) cardsOf[i].paint(out.getContext("2d"), footer());
+    else {
+      const full = Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height });
+      draw(full, cardsOf[i], 1, footer());
+      out.getContext("2d").drawImage(full, 0, 0, out.width, out.height);
+    }
+    return out;
+  }
+
+  let picked = ""; // the theme marked in the pop-up, used once Next is pressed
+
+  function pick(name) {
+    picked = name;
+    for (const button of $("themes").children) button.setAttribute("aria-pressed", String(button.dataset.theme === name));
+    $("theme-next").disabled = !name;
+    $("theme-next").textContent = !name ? "Choose one to continue" : name === "custom" ? "Next: design it" : "Next: see my cards";
+  }
+
+  function showThemes() {
+    maker.hidden = true;
+    $("pick").hidden = false;
+    $("themes").replaceChildren(...Object.entries(Themes.NAMES).map(([name, title]) => {
+      const button = Object.assign(document.createElement("button"), { type: "button" });
+      button.dataset.theme = name;
+      const paint = () => button.replaceChildren(picture(name === "classic" ? build(current()) : Themes.build(current(), name, custom), 0, 360), title);
+      paint();
+      fontsFor(name).then(paint);
+      button.onclick = () => pick(name);
+      return button;
+    }));
+    pick(picked);
+  }
+
+  function openThemes() {
+    picked = theme;
+    showThemes();
+    themeDialog.showModal();
+    themeDialog.scrollTop = 0;
+  }
+
+  async function useTheme(name) {
+    theme = name;
+    themeDialog.close();
+    await fontsFor(name);
+    if (theme !== name) return; // changed again while the fonts loaded
+    if ($("wrapped").hidden) history.pushState({ step: "cards" }, "");
+    showStep("cards");
+  }
+
+  // Page colours behind the cards: background, then text.
+  const ROOMS = { classic: ["#2b1720", "#fbf4e4"], movie: ["#2a0509", "#fff3e2"], newspaper: ["#d9d9d3", "#111111"],
+    night: ["#081632", "#eef6ff"], y2k: ["#b9a0ff", "#1b2a6b"], city: ["#1c0d30", "#ffffff"] };
+
+  // The page is either the details or the cards. The browser's Back button moves between them.
+  function showStep(step) {
+    const onCards = step === "cards";
+    $("details").hidden = onCards;
+    $("wrapped").hidden = !onCards;
+    const [back, ink] = !onCards ? ["", ""] : ROOMS[theme] || [custom.bg, Themes.readable(custom.fg, custom.bg)];
+    document.body.style.setProperty("--room", back);
+    document.body.style.setProperty("--room-ink", ink);
+    document.body.classList.toggle("on-cards", onCards);
+    scrollTo(0, 0);
+    if (!onCards) { exampleOnly = false; return; }
+    index = 0;
+    refresh();
+    show(true);
+  }
+
+  history.replaceState(null, "");
+  addEventListener("popstate", (e) => {
+    for (const d of [dialog, themeDialog]) if (d.open) d.close();
+    showStep(e.state?.step === "cards" && theme ? "cards" : "details");
   });
+  $("edit").onclick = () => history.back();
+  $("change-theme").onclick = openThemes;
+  for (const button of themeDialog.querySelectorAll("[data-close]")) button.onclick = () => themeDialog.close();
+  $("theme-next").onclick = () => (picked === "custom" ? showMaker() : useTheme(picked));
+
+  function missing(message, field) {
+    $("missing").textContent = message;
+    $("missing").hidden = !message;
+    field?.focus();
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    exampleOnly = false;
+    refresh();
+    if (isSample) missing("Add your LinkedIn files, or type at least one number.", $("files"));
+    else if (!form.name.value.trim()) missing("Add your name, so it can go on your cards.", form.name);
+    else { missing(""); openThemes(); }
+  });
+  $("example").onclick = () => {
+    // Shows the made-up person even if some details are already filled in.
+    exampleOnly = true;
+    refresh();
+    openThemes();
+  };
+
+  // ---------- Making a theme ----------
+
+  function drawPreviews() {
+    const mine = Themes.build(current(), "custom", custom);
+    $("previews").replaceChildren(...mine.slice(0, 4).map((_, i) => picture(mine, i, 360)));
+    const used = Themes.readable(custom.fg, custom.bg);
+    $("colour-note").textContent = used === custom.fg ? ""
+      : `That text colour is hard to read on this background, so your cards use ${used === "#ffffff" ? "white" : "black"}.`;
+  }
+
+  function customChanged() {
+    try { localStorage.setItem("wrapped-theme", JSON.stringify(custom)); } catch { /* saving is blocked */ }
+    drawPreviews();
+    fontsFor("custom").then(drawPreviews);
+  }
+
+  function fillMaker() {
+    for (const [name, value] of Object.entries(custom)) if (maker.elements[name]) maker.elements[name].value = value;
+  }
+
+  function showMaker() {
+    $("pick").hidden = true;
+    maker.hidden = false;
+    fillMaker();
+    drawPreviews();
+    fontsFor("custom").then(drawPreviews);
+    themeDialog.scrollTop = 0;
+    maker.elements.title.focus();
+  }
+
+  const icon = (d, size) => `<svg viewBox="0 0 ${size} ${size}" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
+  const options = (id, name, entries) => {
+    $(id).innerHTML = entries.map(([value, art]) => `<label><input type="radio" name="${name}" value="${value}">${art}</label>`).join("");
+  };
+  options("fonts", "font", Object.entries(Themes.FONTS).map(([k, [family, weight]]) => [k, `<span style="font:${weight} 17px '${family}',sans-serif">${k}</span>`]));
+  options("patterns", "pattern", Themes.PATTERNS.map((k) => [k, k]));
+  options("shapes", "shape", Object.entries(Themes.SHAPES).map(([k, d]) => [k, icon(d, 100) + k]));
+  options("icons", "icon", Object.entries(Themes.ICONS).map(([k, d]) => [k, icon(d, 24) + k]));
+  $("palettes").replaceChildren(...Themes.PALETTES.map(([bg, fg, hi], i) => {
+    const button = Object.assign(document.createElement("button"), { type: "button" });
+    button.setAttribute("aria-label", `Colour set ${i + 1}`);
+    button.style.background = `linear-gradient(90deg, ${bg} 33%, ${fg} 33% 67%, ${hi} 67%)`;
+    button.onclick = () => { Object.assign(custom, { bg, fg, hi }); fillMaker(); customChanged(); };
+    return button;
+  }));
+  maker.addEventListener("input", (e) => { custom[e.target.name] = e.target.value; customChanged(); });
+  maker.addEventListener("submit", (e) => { e.preventDefault(); useTheme("custom"); });
+  $("maker-back").onclick = showThemes;
+  $("surprise").onclick = () => {
+    const any = (list) => list[Math.floor(Math.random() * list.length)];
+    const [bg, fg, hi] = any(Themes.PALETTES);
+    custom = { title: custom.title, font: any(Object.keys(Themes.FONTS)), bg, fg, hi, pattern: any(Themes.PATTERNS),
+      shape: any(Object.keys(Themes.SHAPES)), icon: any(Object.keys(Themes.ICONS)) };
+    fillMaker();
+    customChanged();
+  };
 
   // ---------- Files ----------
 
+  let sources = [];   // each file or dropped folder that was added: { name, size, data }
+  let filledName = ""; // the name taken from a file, if any
+
   function fillFromFiles() {
+    // Clears what the files filled in earlier, so another year or a removed file leaves nothing behind.
+    for (const n of NUMBERS) if (n in fromFiles && form[n].value === fromFiles[n].toLocaleString("en")) form[n].value = "";
     fromFiles = summarize(raw, +form.year.value);
     for (const n of NUMBERS) if (n in fromFiles) form[n].value = fromFiles[n].toLocaleString("en");
   }
@@ -269,29 +474,69 @@
 
   const NAMES = { impressions: "impressions", followers: "followers", connections: "connections", posts: "posts",
     comments: "comments", reactions: "reactions", invitations: "invitations", courses: "courses",
-    follows: "followed companies", profile: "your name" };
+    follows: "followed companies", postStats: "post results", reach: "people reached", audience: "audience", profile: "your name" };
 
-  async function addFiles(files) {
-    $("status").replaceChildren();
-    if (!files.length) return;
-    const { data, errors } = await readFiles(files);
-    const kinds = Object.keys(data);
-    merge(raw, data);
-    for (const error of errors) status(error, true);
-    if (!kinds.length) {
-      status("I couldn't find anything I can use here. Add the LinkedIn ZIP, its unzipped folder, or the analytics Excel file.", true);
-      return;
-    }
-    status(`Found ${kinds.map((k) => NAMES[k]).join(", ")}.`);
-    if (data.invitations && !raw.connections) {
-      status("This is the first part of your LinkedIn data. Connections, posts and comments come in a second download, which LinkedIn emails you if you asked for the larger archive.");
-    }
-    if (!form.name.value && raw.profile?.[0]) form.name.value = raw.profile[0]["first name"];
+  const found = (data) => Object.keys(data).map((k) => NAMES[k]).join(", ");
+
+  function showSources() {
+    $("added").replaceChildren(...sources.map((source) => {
+      const li = document.createElement("li"), text = document.createElement("div");
+      const name = document.createElement("b"), detail = document.createElement("span");
+      name.textContent = source.name;
+      detail.textContent = `Found ${found(source.data)}`;
+      text.append(name, detail);
+      const remove = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: "Remove" });
+      remove.setAttribute("aria-label", `Remove ${source.name}`);
+      remove.onclick = () => {
+        sources = sources.filter((s) => s !== source);
+        $("status").replaceChildren();
+        useSources();
+        $("files").focus();
+      };
+      li.append(text, remove);
+      return li;
+    }));
+    $("pick-text").textContent = sources.length ? "Add more files" : "Choose files";
+  }
+
+  // Works everything out again from the files that are still in the list.
+  function useSources() {
+    raw = {};
+    for (const source of sources) merge(raw, source.data);
+    const name = raw.profile?.[0]?.["first name"] || "";
+    if (!form.name.value || form.name.value === filledName) form.name.value = filledName = name;
     fillFromFiles();
+    showSources();
     index = 0;
+    exampleOnly = false;
+    missing("");
     refresh();
+    if (!sources.length) return;
+    if (raw.invitations && !raw.connections) {
+      status("Your ZIP is the first part of your LinkedIn data. Connections, posts and comments come in a second download, which LinkedIn emails you if you asked for the larger archive.");
+    }
     if (isSample) status(`Nothing in these files is from ${form.year.value}. Try another year.`, true);
   }
+
+  // Takes a list of { name, files }: one for each file, or one for a whole folder.
+  async function addFiles(added) {
+    if (!added.length) return;
+    $("status").replaceChildren();
+    for (const { name, files } of added) {
+      const { data, errors } = await readFiles(files);
+      for (const error of errors) status(error, true);
+      if (Object.keys(data).length) {
+        const size = files.reduce((sum, f) => sum + f.size, 0);
+        // Adding the same file again replaces it.
+        sources = [...sources.filter((s) => s.name !== name || s.size !== size), { name, size, data }];
+      } else if (!errors.length) {
+        status(`I couldn't find anything I can use in ${name}. Add the LinkedIn ZIP or the analytics Excel file.`, true);
+      }
+    }
+    useSources();
+  }
+
+  const single = (file) => ({ name: file.name, files: [file] });
 
   // Browsers hand over a dropped folder as an entry that has to be opened step by step.
   async function filesIn(entry) {
@@ -306,9 +551,7 @@
   }
 
   const unreadable = () => status("I couldn't open that. Please try again.", true);
-  for (const id of ["files", "folder"]) {
-    $(id).onchange = (e) => { addFiles([...e.target.files]).catch(unreadable); e.target.value = ""; };
-  }
+  $("files").onchange = (e) => { addFiles([...e.target.files].map(single)).catch(unreadable); e.target.value = ""; };
   const drop = $("drop");
   // Dropping a file beside the box shouldn't make the browser leave the page.
   for (const type of ["dragover", "drop"]) document.addEventListener(type, (e) => e.preventDefault());
@@ -319,14 +562,14 @@
     const entries = [...e.dataTransfer.items].map((item) => item.webkitGetAsEntry?.()).filter(Boolean);
     const plain = [...e.dataTransfer.files];
     try {
-      await addFiles(entries.length ? (await Promise.all(entries.map(filesIn))).flat() : plain);
+      await addFiles(entries.length ? await Promise.all(entries.map(async (entry) => ({ name: entry.name, files: await filesIn(entry) }))) : plain.map(single));
     } catch { unreadable(); }
   });
 
-  form.addEventListener("submit", (e) => e.preventDefault());
   form.addEventListener("input", (e) => {
     if (e.target.type === "file") return;
     if (e.target.name === "year") fillFromFiles();
+    missing("");
     refresh();
   });
 

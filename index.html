@@ -8,82 +8,145 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
+  <main id="details">
+    <h1>Your year on LinkedIn, wrapped</h1>
     <form id="form" autocomplete="off">
-      <h1>LinkedIn Wrapped</h1>
-      <p class="lead">Type in what you know. Your cards update as you go, and blanks are skipped.</p>
-
       <div class="pair">
         <label>Your name <input name="name" maxlength="40"></label>
         <label>Year <select name="year"></select></label>
       </div>
 
       <fieldset>
-        <legend>Your numbers</legend>
-        <p class="hint">Find these on your <a href="https://www.linkedin.com/dashboard/" target="_blank" rel="noopener">LinkedIn dashboard</a>.</p>
-        <div class="pair">
-          <label>Post impressions <input name="impressions" inputmode="numeric"></label>
-          <label>New followers <input name="followers" inputmode="numeric"></label>
-          <label>Profile views <input name="views" inputmode="numeric"></label>
-          <label>Profile views cover
-            <select name="viewsPeriod"><option value="90">Last 90 days</option><option value="year">The whole year</option></select>
-          </label>
-          <label>New connections <input name="connections" inputmode="numeric"></label>
-          <label>Posts <input name="posts" inputmode="numeric"></label>
-          <label>Comments <input name="comments" inputmode="numeric"></label>
-          <label>Reactions <input name="reactions" inputmode="numeric"></label>
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Or fill them from LinkedIn files</legend>
-        <p class="hint">Adds your best months and top companies too. Files stay on this device, even if your browser calls it an upload.</p>
+        <legend>Add your LinkedIn files</legend>
         <div class="drop" id="drop">
-          <p>Drop your LinkedIn ZIP, folder or Excel files here</p>
-          <label class="pick"><input type="file" id="files" multiple accept=".zip,.xlsx,.csv">Choose files</label>
-          <label class="pick"><input type="file" id="folder" webkitdirectory>Choose a folder</label>
+          <p>Drop your LinkedIn ZIP and Excel file here, or pick both together</p>
+          <label class="pick"><input type="file" id="files" multiple accept=".zip,.xlsx,.csv"><span id="pick-text">Choose files</span></label>
         </div>
+        <p class="hint">Files stay on this device, even if your browser calls it an upload.</p>
+        <ul id="added" aria-label="Files you added"></ul>
         <ul id="status" aria-live="polite"></ul>
         <details>
           <summary>How do I get the files?</summary>
           <p><b>Analytics (.xlsx), ready right away:</b> open your <a href="https://www.linkedin.com/analytics/creator/content/" target="_blank" rel="noopener">post analytics</a>, choose the longest period, then Export.</p>
-          <p><b>Your data (.zip), can take a day:</b> open <a href="https://www.linkedin.com/mypreferences/d/download-my-data" target="_blank" rel="noopener">Get a copy of your data</a> and request the archive. LinkedIn sends a small part first, then connections and posts later. You can add the ZIP as it is or its unzipped folder. Your messages are never opened.</p>
+          <p><b>Your data (.zip), can take a day:</b> open <a href="https://www.linkedin.com/mypreferences/d/download-my-data" target="_blank" rel="noopener">Get a copy of your data</a> and request the archive. LinkedIn sends a small part first, then connections and posts later. You can add the ZIP as it is or drag its unzipped folder into the box. Your messages are never opened.</p>
+        </details>
+        <details id="typed">
+          <summary>See or type your numbers</summary>
+          <p>Find these on your <a href="https://www.linkedin.com/dashboard/" target="_blank" rel="noopener">LinkedIn dashboard</a>. Profile views aren't in LinkedIn's files, so add them here if you want them. Blanks are skipped.</p>
+          <div class="pair">
+            <label>Post impressions <input name="impressions" inputmode="numeric"></label>
+            <label>New followers <input name="followers" inputmode="numeric"></label>
+            <label>Profile views <input name="views" inputmode="numeric"></label>
+            <label>Profile views cover
+              <select name="viewsPeriod"><option value="90">Last 90 days</option><option value="year">The whole year</option></select>
+            </label>
+            <label>New connections <input name="connections" inputmode="numeric"></label>
+            <label>Posts <input name="posts" inputmode="numeric"></label>
+            <label>Comments <input name="comments" inputmode="numeric"></label>
+            <label>Reactions <input name="reactions" inputmode="numeric"></label>
+          </div>
         </details>
       </fieldset>
 
-      <a class="button jump" href="#wrapped">See my cards</a>
-    </form>
-
-    <section id="wrapped" aria-label="Your cards">
-      <div class="progress" id="progress" aria-hidden="true"></div>
-      <canvas id="card" width="1080" height="1920" role="img"></canvas>
-      <div class="controls">
-        <button type="button" id="prev">Back</button>
-        <button type="button" id="next">Next</button>
-        <button type="button" id="save">Download image</button>
-        <button type="button" id="share" class="button">Share on LinkedIn</button>
+      <p class="message" id="missing" role="alert" hidden></p>
+      <div class="ends">
+        <button type="button" class="link" id="example">See an example</button>
+        <button type="submit" class="button" id="to-theme">Next: choose a theme <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button>
       </div>
-      <p class="hint" id="note" aria-live="polite"></p>
-    </section>
+    </form>
   </main>
+
+  <section id="wrapped" aria-label="Your cards" hidden>
+    <div class="top">
+      <button type="button" id="edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg> Edit details</button>
+      <button type="button" id="change-theme">Change theme</button>
+    </div>
+    <div class="stage">
+      <button type="button" class="round" id="prev" aria-label="Previous card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>
+      <div class="story">
+        <div class="progress" id="progress" aria-hidden="true"></div>
+        <canvas id="card" width="1080" height="1920" role="img"></canvas>
+      </div>
+      <button type="button" class="round" id="next" aria-label="Next card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="actions">
+      <button type="button" id="save">Download this card</button>
+      <button type="button" id="share" class="button">Share on LinkedIn</button>
+    </div>
+    <p id="note" aria-live="polite"></p>
+  </section>
+
   <dialog id="share-dialog" aria-labelledby="share-title">
-    <h2 id="share-title">Share on LinkedIn</h2>
-    <p>LinkedIn only lets us fill in the caption, so you add the picture yourself. It takes one extra step.</p>
-    <div class="choices">
-      <label><input type="radio" name="what" value="all" checked> <span id="all-label">All cards in one picture</span></label>
-      <label><input type="radio" name="what" value="pdf"> All cards to swipe through (PDF)</label>
-      <label><input type="radio" name="what" value="one"> Only the card I'm on</label>
+    <div class="head">
+      <h2 id="share-title" tabindex="-1">Share on LinkedIn</h2>
+      <button type="button" class="round" id="share-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
     </div>
-    <ol id="steps"></ol>
-    <p class="message" id="share-note" role="status" hidden></p>
-    <div class="controls">
+    <div id="share-pick">
+      <div class="choices">
+        <label><input type="radio" name="what" value="all" checked> <span id="all-label">All cards in one picture</span></label>
+        <label><input type="radio" name="what" value="pdf"> All cards to swipe through (PDF)</label>
+        <label><input type="radio" name="what" value="one"> Only the card I'm on</label>
+      </div>
+      <p id="share-how"></p>
       <button type="button" id="share-go" class="button"></button>
-      <button type="button" id="share-close">Close</button>
     </div>
+    <div id="share-add" hidden>
+      <p id="share-why">LinkedIn doesn't let websites add pictures, so the post opens with only the caption. You add your cards like this:</p>
+      <img id="share-preview" alt="The picture you are sharing">
+      <ol id="steps"></ol>
+      <a class="button" id="share-open" target="_blank" rel="noopener">Open LinkedIn</a>
+    </div>
+    <p class="message" id="share-note" role="status" hidden></p>
   </dialog>
-  <footer>Not affiliated with LinkedIn. Nothing leaves your browser unless you share it.</footer>
+  <dialog id="theme-dialog" aria-labelledby="theme-title">
+    <div id="pick">
+      <div class="head">
+        <h2 id="theme-title">Choose your theme</h2>
+        <button type="button" class="round" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+      </div>
+      <p>Only the look and the words change. Your numbers stay the same.</p>
+      <div id="themes" role="group" aria-label="Themes"></div>
+      <div class="ends stay">
+        <button type="button" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg> Back</button>
+        <button type="button" class="button" id="theme-next" disabled></button>
+      </div>
+    </div>
+    <form id="maker" autocomplete="off" hidden>
+      <div class="head">
+        <h2>Make your own theme</h2>
+        <button type="button" class="round" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+      </div>
+      <div class="maker">
+        <div>
+          <label>Title on the first card <input name="title" maxlength="40"></label>
+          <fieldset><legend>Font</legend><div class="options" id="fonts"></div></fieldset>
+          <fieldset><legend>Colours</legend>
+            <div class="options" id="palettes"></div>
+            <div class="colours">
+              <label>Background <input type="color" name="bg"></label>
+              <label>Text <input type="color" name="fg"></label>
+              <label>Highlight <input type="color" name="hi"></label>
+            </div>
+            <p class="hint" id="colour-note" role="status"></p>
+          </fieldset>
+          <fieldset><legend>Background pattern</legend><div class="options" id="patterns"></div></fieldset>
+          <fieldset><legend>Shape</legend><div class="options" id="shapes"></div></fieldset>
+          <fieldset><legend>Icon</legend><div class="options" id="icons"></div></fieldset>
+        </div>
+        <div class="previews" id="previews" aria-hidden="true"></div>
+      </div>
+      <div class="ends stay">
+        <button type="button" id="maker-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg> Back</button>
+        <button type="button" id="surprise">Surprise me</button>
+        <button type="submit" class="button">Next: see my cards <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button>
+      </div>
+    </form>
+  </dialog>
+  <footer>Not affiliated with LinkedIn. Your data never leaves your browser unless you share it.</footer>
   <script src="data.js"></script>
   <script src="cards.js"></script>
+  <script src="svg.js"></script>
+  <script src="themes.js"></script>
   <script src="pdf.js"></script>
   <script src="app.js"></script>
 </body>

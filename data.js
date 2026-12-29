@@ -119,9 +119,16 @@
     const strings = [...(await zip.text("xl/sharedStrings.xml"))
       .matchAll(/<(?:\w+:)?si>([\s\S]*?)<\/(?:\w+:)?si>/g)].map((m) => textRuns(m[1]));
     const names = zip.names.filter((n) => /^xl\/worksheets\/[^/]+\.xml$/.test(n));
+    // Tab titles are kept in the workbook and point to the sheet files through an id.
+    const attr = (tag, name) => unescapeXml((new RegExp(`\\b${name}="([^"]*)"`).exec(tag) || [])[1] || "");
+    const tags = (xml, name) => xml.match(new RegExp(`<(?:\\w+:)?${name}\\b[^>]*>`, "g")) || [];
+    const files = new Map(tags(await zip.text("xl/_rels/workbook.xml.rels"), "Relationship")
+      .map((t) => [attr(t, "Id"), attr(t, "Target").split("/").pop()]));
+    const titles = new Map(tags(await zip.text("xl/workbook.xml"), "sheet")
+      .map((t) => [files.get(attr(t, "r:id")), attr(t, "name")]));
     return Promise.all(names.map(async (name) => {
       const xml = await zip.text(name);
-      return [...xml.matchAll(/<(?:\w+:)?row\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?row>)/g)].map((r) => {
+      const rows = [...xml.matchAll(/<(?:\w+:)?row\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?row>)/g)].map((r) => {
         const cells = [];
         for (const c of (r[1] || "").matchAll(/<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g)) {
           const ref = /\br="([A-Z]+)/.exec(c[1]);
@@ -133,6 +140,7 @@
         }
         return Array.from(cells, (v) => v ?? "");
       });
+      return { title: titles.get(name.split("/").pop()) || "", rows };
     }));
   }
 
@@ -162,8 +170,7 @@
 
   const monthNumber = (s) => MONTHS.findIndex((n) => n.slice(0, 3).toLowerCase() === s.toLowerCase()) + 1;
 
-  function dated(rows, column) {
-    const dayFirst = isDayFirst(rows.map((r) => r[column]));
+  function dated(rows, column, dayFirst = isDayFirst(rows.map((r) => r[column]))) {
     return rows.map((r) => ({ ...r, date: parseDate(r[column], dayFirst) })).filter((r) => r.date);
   }
 
@@ -175,15 +182,52 @@
     return spec.date ? dated(rows, spec.date) : rows;
   }
 
+  // "Top posts" holds two lists side by side. The right-hand one has the impressions.
+  function postRows(rows) {
+    const header = rows.find((r) => r.some((v) => /^post url$/i.test(v.trim()))) || [];
+    const from = header.findLastIndex((v) => /^post url$/i.test(v.trim()));
+    return from < 0 ? null : table(rows.map((r) => r.slice(from)), ["post url", "post publish date", "impressions"]);
+  }
+
   async function readAnalytics(zip) {
-    const out = {};
-    for (const rows of await readSheets(zip)) {
-      const engagement = table(rows, ["date", "impressions"]);
-      const followers = table(rows, ["date", "new followers"]);
-      if (engagement) out.impressions = dated(engagement, "date");
-      if (followers) out.followers = dated(followers, "date");
+    const out = {}, posts = [];
+    let days, followers, reach = 0, audience;
+    for (const { title, rows } of await readSheets(zip)) {
+      days = table(rows, ["date", "impressions"]) || days;
+      followers = table(rows, ["date", "new followers"]) || followers;
+      posts.push(...(postRows(rows) || []));
+      reach = toNumber(rows.find((r) => /^members reached$/i.test((r[0] || "").trim()))?.[1]) || reach;
+      // "Content demographics" has the same columns but is about viewers, not followers.
+      if (/audience/i.test(title)) audience = table(rows, ["top demographics", "value", "percentage"]) || audience;
+    }
+    // One answer for the whole file, because a short list of dates can be unclear on its own.
+    const dayFirst = isDayFirst([...(days || []), ...(followers || [])].map((r) => r.date)
+      .concat(posts.map((r) => r["post publish date"])));
+    if (days) out.impressions = dated(days, "date", dayFirst);
+    if (followers) out.followers = dated(followers, "date", dayFirst);
+    if (posts.length) out.postStats = dated(posts, "post publish date", dayFirst);
+
+    // Reach and audience are single figures for the file's whole period, so keep that period.
+    const order = (out.impressions || out.followers || []).map((r) => r.date).sort((a, b) => dayNumber(a) - dayNumber(b));
+    if (order.length) {
+      const period = { from: order[0], to: order[order.length - 1] };
+      if (reach) out.reach = [{ ...period, people: reach }];
+      if (audience?.length) out.audience = [{ ...period, rows: audience }];
     }
     return out;
+  }
+
+  const dayNumber = (d) => Date.UTC(d.y, d.m - 1, d.d) / 86400000;
+
+  // The period that covers most of the year. Periods mostly outside the year don't count.
+  function periodFor(periods, year) {
+    let best = null, most = 0;
+    for (const p of periods || []) {
+      const from = dayNumber(p.from), to = dayNumber(p.to);
+      const inside = Math.min(to, dayNumber({ y: year, m: 12, d: 31 })) - Math.max(from, dayNumber({ y: year, m: 1, d: 1 })) + 1;
+      if (inside * 2 > to - from + 1 && inside >= most) { best = p; most = inside; }
+    }
+    return best;
   }
 
   // Adds newly read rows. Daily figures from several exports are combined, one row per day.
@@ -192,6 +236,13 @@
       if (kind === "impressions" || kind === "followers") {
         const days = new Map([...(into[kind] || []), ...rows].map((r) => [`${r.date.y}-${r.date.m}-${r.date.d}`, r]));
         into[kind] = [...days.values()];
+      } else if (kind === "postStats") {
+        // The same post can be in two lists, and only one of them has its reactions.
+        const posts = new Map((into[kind] || []).map((r) => [r["post url"], r]));
+        for (const r of rows) posts.set(r["post url"], { ...posts.get(r["post url"]), ...r });
+        into[kind] = [...posts.values()];
+      } else if (kind === "reach" || kind === "audience") {
+        into[kind] = [...(into[kind] || []), ...rows];
       } else into[kind] = rows;
     }
     return into;
@@ -233,6 +284,10 @@
     return months;
   }
 
+  // The row with the most impressions that year, if any had some.
+  const largest = (rows, year) => rows.filter((r) => r.date.y === year && toNumber(r.impressions) > 0)
+    .reduce((a, b) => (a && toNumber(a.impressions) >= toNumber(b.impressions) ? a : b), null);
+
   function top(rows, column, count) {
     const seen = new Map();
     for (const r of rows) {
@@ -255,6 +310,26 @@
     if (raw.impressions) {
       out.impressionsByMonth = byMonth(raw.impressions, year, (r) => toNumber(r.impressions));
       out.impressions = sum(out.impressionsByMonth);
+      out.engagements = sum(byMonth(raw.impressions, year, (r) => toNumber(r.engagements)));
+      const best = largest(raw.impressions, year);
+      if (best) out.bestDay = { date: best.date, impressions: toNumber(best.impressions) };
+    }
+    const post = largest(raw.postStats || [], year);
+    if (post) {
+      out.topPost = {
+        date: post.date, impressions: toNumber(post.impressions), reactions: toNumber(post.reactions), comments: toNumber(post.comments),
+        outside: parseInt(post["impressions (out-of-network)"], 10) || 0,
+      };
+    }
+    const reach = periodFor(raw.reach, year);
+    if (reach) Object.assign(out, { reach: reach.people, reachPeriod: { from: reach.from, to: reach.to } });
+    const audience = periodFor(raw.audience, year);
+    if (audience) {
+      // LinkedIn lists the biggest group first.
+      out.audience = ["location", "industry", "seniority"].flatMap((group) => {
+        const row = audience.rows.find((r) => r["top demographics"].toLowerCase() === group);
+        return row ? [{ group, label: row.value, percent: row.percentage }] : [];
+      });
     }
     if (raw.followers) out.followers = sum(byMonth(raw.followers, year, (r) => toNumber(r["new followers"])));
     if (raw.invitations) {

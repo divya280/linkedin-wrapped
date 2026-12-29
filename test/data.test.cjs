@@ -4,6 +4,7 @@ const assert = require("node:assert");
 const { deflateRawSync } = require("node:zlib");
 require("../data.js");
 require("../pdf.js");
+require("../themes.js");
 const { readFiles, merge, summarize, parseCsv, parseDate, isDayFirst } = globalThis.WrappedData;
 
 const read = async (...files) => (await readFiles(files)).data;
@@ -95,6 +96,41 @@ test("analytics Excel: shared strings, gaps and rows above the header", async ()
   assert.equal(s.followers, 7);
 });
 
+test("analytics Excel: reach, standout post, engagement and audience", async () => {
+  const xml = (rows) => rows.map((r) => `<row>${r.map((v) => `<c t="inlineStr"><is><t>${v}</t></is></c>`).join("")}</row>`).join("");
+  const sheets = {
+    DISCOVERY: [["Overall Performance", "12/30/2025 - 1/4/2026"], ["Impressions", "999"], ["Members reached", "1,234"]],
+    ENGAGEMENT: [["Date", "Impressions", "Engagements"], ["12/30/2025", "900", "90"], ["1/2/2026", "50", "5"], ["1/3/2026", "70", "2"], ["1/4/2026", "10", "1"]],
+    "TOP POSTS": [["Maximum of 50 posts"], [], ["Post URL", "Post Publish Date", "Engagements", "", "Post URL", "Post Publish Date", "Impressions"],
+      ["a", "1/2/2026", "9", "", "b", "1/3/2026", "80"], ["b", "1/3/2026", "4", "", "a", "1/2/2026", "60"]],
+    "MOST RECENT POSTS": [["Post URL", "Post Publish Date", "Impressions", "Impressions (out-of-network)", "Reactions", "Comments"],
+      ["b", "1/3/2026", "80", "83%", "7", "1"], ["old", "12/30/2025", "500", "10%", "1", "1"]],
+    "CONTENT DEMOGRAPHICS": [["Top Demographics", "Value", "Percentage"], ["Location", "Viewers", "9%"]],
+    "AUDIENCE DEMOGRAPHICS": [["Top Demographics", "Value", "Percentage"], ["Company", "Acme", "1%"], ["Location", "Pune", "40%"], ["Location", "Goa", "5%"], ["Seniority", "Entry", "&lt; 1%"]],
+  };
+  const names = Object.keys(sheets);
+  const files = {
+    "xl/workbook.xml": `<workbook><sheets>${names.map((n, i) => `<sheet name="${n}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`,
+    // Files are numbered backwards, so tab titles must be looked up and not guessed from the order.
+    "xl/_rels/workbook.xml.rels": `<Relationships>${names.map((_, i) => `<Relationship Id="rId${i + 1}" Target="/xl/worksheets/sheet${9 - i}.xml"/>`).join("")}</Relationships>`,
+  };
+  names.forEach((n, i) => { files[`xl/worksheets/sheet${9 - i}.xml`] = xml(sheets[n]); });
+  const raw = await read(new File([zip(files)], "a.xlsx"));
+  const s = summarize(raw, 2026);
+  assert.equal(s.reach, 1234);
+  assert.deepEqual(s.reachPeriod, { from: { y: 2025, m: 12, d: 30 }, to: { y: 2026, m: 1, d: 4 } });
+  assert.deepEqual(s.topPost, { date: { y: 2026, m: 1, d: 3 }, impressions: 80, reactions: 7, comments: 1, outside: 83 });
+  assert.equal(s.engagements, 8);
+  assert.deepEqual(s.bestDay, { date: { y: 2026, m: 1, d: 3 }, impressions: 70 });
+  assert.deepEqual(s.audience, [{ group: "location", label: "Pune", percent: "40%" }, { group: "seniority", label: "Entry", percent: "< 1%" }]);
+
+  // The period is mostly 2026, so 2025 gets neither reach nor audience.
+  const before = summarize(raw, 2025);
+  assert.deepEqual([before.reach, before.audience], [undefined, undefined]);
+  assert.equal(before.topPost.impressions, 500);
+  assert.equal(summarize(raw, 2024).topPost, undefined);
+});
+
 const sheet = (day, n) => zip({
   "xl/workbook.xml": "<workbook/>",
   "xl/worksheets/sheet1.xml": `<row><c t="inlineStr"><is><t>Date</t></is></c><c t="inlineStr"><is><t>Impressions</t></is></c></row><row><c t="str"><v>${day}</v></c><c><v>${n}</v></c></row>`,
@@ -149,4 +185,31 @@ test("PDF has one page per card and correct object positions", async () => {
   const offsets = [...pdf.slice(start).matchAll(/(\d{10}) 00000 n/g)].map((m) => +m[1]);
   assert.equal(offsets.length, 11);
   offsets.forEach((at, i) => assert.ok(pdf.startsWith(`${i + 1} 0 obj`, at)));
+});
+
+test("every theme shows the same numbers and copes with missing ones", () => {
+  const { NAMES, START, isValid, build } = globalThis.WrappedThemes;
+  const full = {
+    name: "A <b> & Co", year: 2026, impressions: 48210, impressionsByMonth: [1900, 2400, 3100, 2800, 4200, 3600, 2100, 3900, 5200, 9800, 6100, 3110],
+    followers: 312, views: 1284, viewsPeriod: "90", connections: 186, reach: 15730, engagements: 1935, bestDay: { date: { m: 10, d: 14 }, impressions: 3120 },
+    topPost: { date: { m: 10, d: 14 }, impressions: 8460, reactions: 214, comments: 37, outside: 68 }, companies: [{ label: "Acme", count: 14 }],
+    invitesSent: 71, invitesReceived: 83, courses: 18, courseTitles: ["Maths"], posts: 21, comments: 94, reactions: 407,
+    audience: [{ group: "location", label: "Pune", percent: "41%" }],
+  };
+  const before = JSON.stringify(full);
+  const sparse = [{ name: "", year: 2026, followers: 1 }, { name: "", year: 2026, impressions: 5, topPost: { date: { m: 1, d: 2 }, impressions: 3, reactions: 0, comments: 0, outside: 0 } },
+    { name: "", year: 2026, impressions: 9, impressionsByMonth: [9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], followers: 9000 }];
+  for (const theme of Object.keys(NAMES).filter((t) => t !== "classic")) {
+    const all = build(full, theme).map((c) => c.svg("foot")).join("");
+    for (const shown of ["48,210", "8,460", "214", "37", "68%", "312", "1,284", "186", "15,730", "1,935", "3,120", "14", "71", "83", "18", "21", "94", "407", "41%"]) {
+      assert.ok(all.includes(`>${shown}`) || all.includes(` ${shown}`), `${theme} is missing ${shown}`);
+    }
+    assert.ok(!all.includes("<b>"), theme);
+    for (const d of [full, ...sparse]) {
+      for (const card of build(d, theme)) assert.doesNotMatch(card.svg("foot") + card.label, /undefined|NaN|null|Infinity/, theme);
+    }
+  }
+  assert.equal(JSON.stringify(full), before);
+  assert.ok(isValid(START));
+  for (const bad of [null, {}, { ...START, font: "toString" }, { ...START, bg: "red" }]) assert.equal(isValid(bad), false);
 });

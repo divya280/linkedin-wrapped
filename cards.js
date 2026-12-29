@@ -8,6 +8,7 @@
   const MONTHS = globalThis.WrappedData.MONTHS;
 
   const fmt = (n) => Math.round(n).toLocaleString("en");
+  const day = (date) => `${date.d} ${MONTHS[date.m - 1]}`;
   const plural = (n, one, many) => (n === 1 ? one : many);
 
   // ---------- Text helpers ----------
@@ -93,6 +94,81 @@
             ctx.fillStyle = i % 2 ? INK : CREAM;
             ctx.fill();
           }
+        }
+      });
+    }
+
+    if (d.reach) {
+      const p = d.reachPeriod;
+      const when = p && `${day(p.from)} ${p.from.y} to ${day(p.to)} ${p.to.y}`;
+      add(INK, CREAM, `You reached ${fmt(d.reach)} ${plural(d.reach, "person", "people")}${when ? `, ${when}` : ""}.`, (ctx, t) => {
+        // Ripples spreading from the footer line
+        [[720, BLUE], [560, MINT], [400, BUTTER], [240, TOMATO], [90, CREAM]].forEach(([r, colour]) => {
+          ctx.beginPath();
+          ctx.arc(W / 2, 1740, r * t, Math.PI, 0);
+          ctx.fillStyle = colour;
+          ctx.fill();
+        });
+        ctx.fillStyle = CREAM;
+        text(ctx, "You reached", M, 330, 88, { weight: 400 });
+        text(ctx, fmt(d.reach * t), M, 640, 300, { weight: 900, like: fmt(d.reach) });
+        text(ctx, plural(d.reach, "person", "people"), M, 760, 88, { weight: 400 });
+        if (when) text(ctx, when, M, 860, 44, { weight: 600 });
+      });
+    }
+
+    if (d.topPost) {
+      const p = d.topPost;
+      const extra = [["reactions", "reaction"], ["comments", "comment"]].filter(([k]) => p[k])
+        .map(([many, one]) => ({ n: p[many], word: plural(p[many], one, many) }));
+      const label = [`One post stood out: ${day(p.date)}, seen ${fmt(p.impressions)} ${plural(p.impressions, "time", "times")}`,
+        ...(p.outside ? [`${p.outside}% from outside your network`] : []), ...extra.map((e) => `${fmt(e.n)} ${e.word}`)].join(", ");
+      add(BUTTER, INK, `${label}.`, (ctx, t) => {
+        text(ctx, "One post stood out", M, 330, 88, { weight: 400 });
+        text(ctx, day(p.date), M, 440, 80);
+        text(ctx, fmt(p.impressions * t), M, 750, 290, { weight: 900, like: fmt(p.impressions) });
+        text(ctx, plural(p.impressions, "time seen", "times seen"), M, 860, 80, { weight: 400 });
+        if (p.outside) {
+          ctx.fillStyle = CREAM;
+          ctx.fillRect(M, 990, W - 2 * M, 130);
+          ctx.fillStyle = TOMATO;
+          ctx.fillRect(M, 990, (W - 2 * M) * (p.outside / 100) * t, 130);
+          ctx.fillStyle = INK;
+          text(ctx, `${p.outside}% from outside your network`, M, 1195, 52, { weight: 600 });
+        }
+        extra.forEach((e, i) => {
+          const x = M + i * 470;
+          text(ctx, fmt(e.n * t), x, 1500, 190, { weight: 900, width: 420, like: fmt(e.n) });
+          text(ctx, e.word, x, 1590, 64, { weight: 600, width: 420 });
+        });
+      });
+    }
+
+    if (d.engagements) {
+      const best = d.bestDay;
+      add(BLUE, CREAM, `Your posts got ${fmt(d.engagements)} ${plural(d.engagements, "engagement", "engagements")}.${best ? ` Your best day was ${day(best.date)}, with ${fmt(best.impressions)} impressions.` : ""}`, (ctx, t) => {
+        text(ctx, "People responded", M, 330, 88, { weight: 400 });
+        // A speech bubble that pops up from its tail
+        ctx.save();
+        ctx.translate(M + 150, 1150);
+        ctx.scale(0.6 + 0.4 * t, 0.6 + 0.4 * t);
+        ctx.translate(-M - 150, -1150);
+        ctx.fillStyle = CREAM;
+        ctx.beginPath();
+        ctx.roundRect(M, 440, W - 2 * M, 560, 60);
+        ctx.moveTo(M + 120, 990); ctx.lineTo(M + 300, 990); ctx.lineTo(M + 120, 1150);
+        ctx.fill();
+        ctx.fillStyle = INK;
+        text(ctx, fmt(d.engagements * t), M + 60, 780, 290, { weight: 900, width: W - 2 * M - 120, like: fmt(d.engagements) });
+        text(ctx, plural(d.engagements, "engagement", "engagements"), M + 60, 900, 80, { weight: 600 });
+        ctx.restore();
+        if (best) {
+          ctx.fillStyle = CREAM;
+          text(ctx, "Your best day", M, 1360, 72, { weight: 400 });
+          ctx.fillStyle = BUTTER;
+          text(ctx, day(best.date), M, 1510, 140, { weight: 900 });
+          ctx.fillStyle = CREAM;
+          text(ctx, `${fmt(best.impressions)} ${plural(best.impressions, "impression", "impressions")}`, M, 1620, 72, { weight: 600 });
         }
       });
     }
@@ -232,6 +308,24 @@
       });
     }
 
+    if (d.audience?.length) {
+      const titles = { location: "Where most of them are", industry: "Their top industry", seniority: "Their most common level" };
+      add(BUTTER, INK, `Who follows you: ${d.audience.map((a) => `${a.label}, ${a.percent}`).join("; ")}.`, (ctx, t) => {
+        text(ctx, "Who follows you", M, 330, 100);
+        d.audience.forEach((a, i) => {
+          const y = 560 + i * 400;
+          ctx.fillStyle = INK;
+          text(ctx, titles[a.group], M, y, 48, { weight: 500 });
+          text(ctx, a.label, M, y + 90, 72, { width: 690 });
+          text(ctx, a.percent, W - M, y + 90, 90, { weight: 900, width: 190, align: "right" });
+          ctx.fillStyle = CREAM;
+          ctx.fillRect(M, y + 130, W - 2 * M, 70);
+          ctx.fillStyle = [TOMATO, BLUE, INK][i];
+          ctx.fillRect(M, y + 130, (W - 2 * M) * Math.min(1, parseInt(a.percent.replace(/\D*/, ""), 10) / 100 || 0) * t, 70);
+        });
+      });
+    }
+
     const facts = [
       ["impressions", "post views"], ["views", plural(d.views, "profile view", "profile views") + (d.viewsPeriod === "90" ? ", 90 days" : "")],
       ["connections", plural(d.connections, "new connection", "new connections")],
@@ -263,6 +357,15 @@
 
   function draw(canvas, card, t, footer) {
     const ctx = canvas.getContext("2d");
+    if (card.paint) { // a card from themes.js, which fades in
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#10243e";
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 0.15 + 0.85 * t;
+      card.paint(ctx, footer);
+      ctx.globalAlpha = 1;
+      return;
+    }
     ctx.globalAlpha = 1;
     ctx.fillStyle = card.bg;
     ctx.fillRect(0, 0, W, H);

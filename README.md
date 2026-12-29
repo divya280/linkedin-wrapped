@@ -8,12 +8,17 @@ Your year on LinkedIn as story cards, like Spotify Wrapped or GitHub Wrapped.
 
 There is nothing to install. You can also download this repository and open `index.html` in a browser.
 
-1. Pick a year and type in the numbers you know. Your cards update as you type.
-2. Optional: add your LinkedIn files to fill the numbers in and unlock your best months and top
-   companies. The page explains how to get them.
-3. Download any card, or press **Share on LinkedIn**. Share all your cards as
+1. Add your name, pick a year and add your LinkedIn files. The page explains how to get them. You can
+   type the numbers in yourself instead.
+2. Press **Next** and choose a theme: Classic, Movie, Newspaper, Night Sky, Y2K Desktop, Sunset City, or
+   your own mix of font, colours, background, shape and icon. Every theme shows the same numbers.
+3. Press **Next** to see your cards. You can change the theme or go back to your details at any time.
+4. Download any card, or press **Share on LinkedIn**. Share all your cards as
    one picture or a swipeable PDF, or just one card. LinkedIn doesn't let websites attach pictures, so the page shows
    you how to add them.
+
+The analytics export also adds cards for the people you reached, a post that stood out, engagement with
+your best day, and who follows you.
 
 It reads the analytics export (`.xlsx`) and the data archive, as the ZIP or its unzipped folder. LinkedIn
 sends the archive in two parts. The first has invitations, courses and followed companies. The second
@@ -24,7 +29,10 @@ adds connections, posts, comments and reactions.
 
 ## Privacy
 
-- Everything runs in your browser. Nothing is sent anywhere unless you share a card yourself.
+- Everything runs in your browser. Your data isn't sent anywhere unless you share a card yourself.
+- Themes other than Classic download their fonts from Google Fonts when you open the theme choice. Google
+  sees a normal page request, never your data. Without a connection, the cards use your device's fonts.
+- A theme you make is remembered in your browser.
 - It never asks for your LinkedIn login.
 - It never opens your messages.
 - It does not scrape LinkedIn. It reads only the files you choose to add.

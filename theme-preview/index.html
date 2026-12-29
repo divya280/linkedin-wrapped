@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LinkedIn Wrapped themes</title>
+<meta name="claude:search" content="Preview of story themes for a LinkedIn year recap, similar to Spotify Wrapped. Shows the same sample numbers as Classic, Movie, Newspaper, Night Sky, Y2K Desktop and Sunset City (open-world game) cards, plus a theme maker where a person picks the font, colours, background, icon and shape and sees the cards change. Bold illustrated vertical story cards on full-width colour bands.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@700&family=Caveat:wght@700&family=Kaushan+Script&family=Press+Start+2P&family=VT323&family=Figtree:wght@400;600;900&family=Fredoka:wght@400;600&family=Josefin+Sans:wght@400;700&family=Old+Standard+TT:wght@400;700&family=Oswald:wght@400;700&family=Pacifico&family=Playfair+Display:wght@400;800&family=Space+Mono:wght@400;700&family=UnifrakturCook:wght@700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:12px}
+body{margin:0;color-scheme:light;background:#f6d066;color:#10243e;font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+section,header{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+section>*,header>*{max-width:1240px;margin-inline:auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:900;margin-block:0 12px;text-wrap:balance}
+h2{font-size:clamp(32px,4.4vw,48px);line-height:1.05;margin-block:0 8px}
+p{margin-block:0 22px}
+section>p,header>p{max-width:1240px}
+section>p span,header>p span{display:block;max-width:66ch}
+svg.card{display:block;width:100%;height:auto;border-radius:14px}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-block:4px 10px}
+.row>*{scroll-snap-align:start}
+header .row{grid-auto-columns:minmax(170px,1fr)}
+@media(min-width:1000px){header .row{grid-auto-flow:row;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}}
+header a{color:inherit;text-decoration:none;font-weight:600;font-size:17px}
+header a svg{margin-bottom:8px}
+header a:hover{text-decoration:underline}
+#classic{background:#2450c8;color:#fbf4e4}
+#movie{background:#7d0f1c;color:#fff3e2}
+#movie h2{font-family:Anton,Impact,sans-serif;font-weight:400}
+#newspaper{background:#e9e9e4;color:#111}
+#newspaper h2{font-family:UnifrakturCook,"Old Standard TT",serif}
+#night{background:linear-gradient(#0b1d3f,#1d5673);color:#eef6ff}
+#night h2{font-family:"Josefin Sans",sans-serif}
+#y2k{background:#5fd0f0;color:#1b2a6b}
+#y2k h2{font-family:"Press Start 2P",monospace;font-weight:400;font-size:clamp(24px,3.4vw,36px);line-height:1.3}
+#city{background:#33184f;color:#fff}
+#city h2{font-family:"Kaushan Script",cursive;font-weight:400}
+#custom{background:#fff;color:#10243e}
+#custom h2{font-weight:900}
+.maker{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px);align-items:start}
+.maker .row{grid-auto-columns:minmax(230px,calc(50% - 8px))}
+.preview{position:sticky;top:12px}
+fieldset{border:0;padding:0;margin:0 0 20px}
+legend,.lab{font-weight:600;padding:0;margin-bottom:8px;display:block}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+button,.opts label,input[type=text]{min-height:44px;border:1.5px solid #10243e;border-radius:8px;background:#fff;color:#10243e;font:600 16px/1.2 Figtree,sans-serif;padding:8px 13px;cursor:pointer}
+.opts label{display:inline-flex;align-items:center;gap:8px}
+.opts input[type=radio]{position:absolute;opacity:0;width:1px;height:1px}
+.opts label:has(:checked){background:#10243e;color:#fff}
+.opts label:has(:focus-visible),button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ee6a4a;outline-offset:2px}
+.opts svg{width:24px;height:24px;display:block}
+input[type=text]{width:100%;cursor:text;font-weight:400}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cols label{font-size:15px}
+input[type=color]{display:block;width:100%;height:44px;margin-top:4px;padding:3px;border:1.5px solid #10243e;border-radius:8px;background:#fff;cursor:pointer}
+.pal{width:64px;padding:0;overflow:hidden;display:flex}
+.pal i{flex:1;align-self:stretch}
+#note{min-height:24px;margin:8px 0 0;font-size:15px}
+.nav{display:flex;gap:8px;margin-top:8px}
+@media(max-width:760px){.maker{grid-template-columns:minmax(0,1fr)}.preview{position:static;order:-1}.maker .row{grid-auto-columns:min(70%,250px)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="fold" x2="30" gradientUnits="userSpaceOnUse" spreadMethod="repeat"><stop stop-color="#a3172a"/><stop offset=".5" stop-color="#c9243a"/><stop offset="1" stop-color="#7d0f1c"/></linearGradient>
+<linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#0b1d3f"/><stop offset=".6" stop-color="#1d5673"/><stop offset="1" stop-color="#f0a98c"/></linearGradient>
+<linearGradient id="deep" x2="0" y2="1"><stop stop-color="#081632"/><stop offset="1" stop-color="#1b4a69"/></linearGradient>
+<linearGradient id="tail"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+<linearGradient id="beam" x2="0" y2="1"><stop stop-color="#fff3e2" stop-opacity=".5"/><stop offset="1" stop-color="#fff3e2" stop-opacity=".04"/></linearGradient>
+<pattern id="half" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="3.5" cy="3.5" r="2" fill="#111"/></pattern>
+<linearGradient id="bar"><stop stop-color="#7a4df0"/><stop offset="1" stop-color="#ff5fb0"/></linearGradient>
+<linearGradient id="aqua" x2="0" y2="1"><stop stop-color="#5fd0f0"/><stop offset="1" stop-color="#c8f3ea"/></linearGradient>
+<linearGradient id="chrome" x2="0" y2="1"><stop stop-color="#7fb2ff"/><stop offset=".5" stop-color="#2a3f9e"/><stop offset=".55" stop-color="#a9d3ff"/><stop offset="1" stop-color="#5a5fd0"/></linearGradient>
+<linearGradient id="heat" x2="0" y2="1"><stop stop-color="#5a2a9c"/><stop offset=".35" stop-color="#e0407f"/><stop offset=".75" stop-color="#ff9a5c"/></linearGradient>
+</defs></svg>
+
+<header>
+<h1>One year on LinkedIn, seven ways to tell it</h1>
+<p><span>The look and the words change with each theme. The numbers never do: every card below reads the same figures. These are sample numbers for a made-up person, Asha.</span></p>
+<div class="row" id="covers"></div>
+</header>
+<section id="classic"><h2>Classic</h2><p><span>Big blocks of colour and big numbers. This is close to what the app has today.</span></p><div class="row"></div></section>
+<section id="movie"><h2>Movie</h2><p><span>The year as a film. Months become a skyline, the standout post is the climax, and the totals roll as credits.</span></p><div class="row"></div></section>
+<section id="newspaper"><h2>The Yearly Post</h2><p><span>The Newspaper theme. Months become a weather report, and the standout post makes the front page.</span></p><div class="row"></div></section>
+<section id="night"><h2>Night Sky</h2><p><span>Each month is a star that shines higher and bigger with more views. New followers fill the sky, one star each.</span></p><div class="row"></div></section>
+<section id="y2k"><h2>Y2K Desktop</h2><p><span>The year pops up on an early 2000s computer. Each number gets its own window.</span></p><div class="row"></div></section>
+<section id="city"><h2>Sunset City</h2><p><span>The year as an open-world game. Each card is a named mission, with a mini-map to the biggest month, texts from the crew, and a palm tree for every month. All the art and names are original.</span></p><div class="row"></div></section>
+<section id="custom"><h2>Make your own</h2><p><span>Change anything here and the cards update straight away. The numbers come from the person's file, so there is no way to edit them.</span></p>
+<div class="maker">
+<form id="form">
+<fieldset><label class="lab" for="title">Title on the first card</label><input type="text" id="title" maxlength="40" autocomplete="off"></fieldset>
+<fieldset><legend>Font</legend><div class="opts" id="o-font"></div></fieldset>
+<fieldset><legend>Colours</legend><div class="opts" id="pals" style="margin-bottom:12px"></div>
+<div class="cols"><label for="bg">Background<input type="color" id="bg"></label><label for="fg">Text<input type="color" id="fg"></label><label for="hi">Highlight<input type="color" id="hi"></label></div>
+<p id="note" role="status"></p></fieldset>
+<fieldset><legend>Background pattern</legend><div class="opts" id="o-pattern"></div></fieldset>
+<fieldset><legend>Shape</legend><div class="opts" id="o-shape"></div></fieldset>
+<fieldset><legend>Icon</legend><div class="opts" id="o-icon"></div></fieldset>
+<div class="opts"><button type="button" id="surprise">Surprise me</button><button type="button" id="reset">Start again</button></div>
+</form>
+<div class="preview"><div class="row" id="mine" tabindex="0" aria-label="Your theme's cards"></div>
+<div class="nav"><button type="button" id="back">Previous</button><button type="button" id="next">Next</button></div></div>
+</div></section>
+
+<script>
+{
+// The one set of numbers. Frozen, so no theme can change it.
+const D = Object.freeze({ name: 'Asha', year: 2026, views: 48210, reach: 15730, followers: 312, engagements: 1935,
+  months: Object.freeze([1900,2400,3100,2800,4200,3600,2100,3900,5200,9800,6100,3110]),
+  post: Object.freeze({ day: '14 October', views: 8460, reactions: 214, comments: 37, outside: 68 }) });
+const M = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const top = Math.max(...D.months), peak = D.months.indexOf(top), low = D.months.indexOf(Math.min(...D.months));
+const n = v => v.toLocaleString('en'), $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const pen = document.createElement('canvas').getContext('2d');
+const wide = (s, size, f, w) => { pen.font = `${w} ${size}px ${f}`; return pen.measureText(s).width; };
+
+// Text that shrinks to fit. T(x, baseline, size, words, font, weight, colour, anchor, max width)
+const T = (x, y, s, str, f, w, c, a = 'start', max = 312) => {
+  str = String(str);
+  const size = Math.min(s, s * max / Math.max(1, wide(str, s, f, w)));
+  return `<text x="${x}" y="${y}" style="font:${w} ${size.toFixed(1)}px ${f.replace(/"/g, "'")}" fill="${c}" text-anchor="${a}">${esc(str)}</text>`;
+};
+const lines = (str, s, f, w, max) => {
+  const out = []; let l = '';
+  for (const word of str.split(/\s+/)) { const t = l ? l + ' ' + word : word; if (l && wide(t, s, f, w) > max) { out.push(l); l = word; } else l = t; }
+  return [...out, l];
+};
+const R = (x, y, w, h, c, r = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" rx="${r}"/>`;
+const C = (x, y, r, c, o = 1) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity="${o}"/>`;
+const P = (d, c, x = '') => `<path d="${d}" fill="${c}" ${x}/>`;
+const card = (label, inner) => `<svg class="card" viewBox="0 0 360 640" role="img" aria-label="${esc(label)}">${inner}</svg>`;
+const said = {
+  cover: `${D.name}, ${D.year}`, year: `${n(D.views)} views. Biggest month: ${M[peak]}, ${n(top)}`,
+  post: `Standout post, ${D.post.day}: ${n(D.post.views)} views, ${D.post.outside}% outside the network, ${D.post.reactions} reactions, ${D.post.comments} comments`,
+  people: `${n(D.followers)} new followers, ${n(D.reach)} people reached`,
+  end: `${n(D.views)} views, ${n(D.reach)} people reached, ${n(D.engagements)} engagements, ${n(D.followers)} new followers` };
+const totals = [['Post views', D.views], ['People reached', D.reach], ['Engagements', D.engagements], ['New followers', D.followers]];
+let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+const K = '#10243e', CR = '#fbf4e4', TO = '#ee6a4a', BU = '#f6d066', MI = '#b9e0cd', BL = '#2450c8';
+const FG = 'Figtree,sans-serif', AN = 'Anton,Impact,sans-serif', OS = '"Old Standard TT",serif', UF = 'UnifrakturCook,serif', JO = '"Josefin Sans",sans-serif',
+  VT = 'VT323,monospace', PX = '"Press Start 2P",monospace', KA = '"Kaushan Script",cursive', BC = '"Barlow Condensed",sans-serif';
+
+const themes = {
+classic: {
+  cover: () => R(0,0,360,640,'#2f5fe0') + T(180,250,215,'20',FG,900,BU,'middle') + T(180,425,215,'26',FG,900,TO,'middle') + T(30,515,40,D.name,FG,900,CR) + T(30,556,40,'on LinkedIn',FG,400,CR),
+  year: () => R(0,0,360,640,TO) + T(30,100,28,'Your posts were seen',FG,400,K) + T(30,190,96,n(D.views),FG,900,K,'start',300) + T(30,226,28,'times',FG,400,K) + T(30,300,18,`${M[peak]} was your biggest month`,FG,600,K)
+    + D.months.map((v,i) => R(30+i*25,555-v/top*220,20,v/top*220,i===peak?CR:'#a5503f') + T(40+i*25,578,13,M[i][0],FG,600,K,'middle')).join(''),
+  post: () => R(0,0,360,640,BU) + T(30,100,28,'One post stood out',FG,400,K) + T(30,138,28,D.post.day,FG,900,K) + T(30,245,100,n(D.post.views),FG,900,K,'start',300) + T(30,282,26,'times seen',FG,400,K)
+    + R(30,325,300,44,CR) + R(30,325,3*D.post.outside,44,TO) + T(30,396,17,`${D.post.outside}% from outside your network`,FG,600,K) + T(30,505,64,D.post.reactions,FG,900,K) + T(30,534,20,'reactions',FG,600,K) + T(190,505,64,D.post.comments,FG,900,K) + T(190,534,20,'comments',FG,600,K),
+  people: () => R(0,0,360,640,MI) + [0,1,2,3,4,5,6].map(i => R(i*51.5,330-i*38,52,40+i*38,i===6?TO:'#84bba3')).join('') + T(30,465,96,'+'+n(D.followers),FG,900,K) + T(30,502,28,'new followers',FG,400,K) + T(30,560,20,`${n(D.reach)} people reached`,FG,600,K),
+  end: () => R(0,0,360,640,CR) + R(0,0,360,165,TO) + T(30,90,36,D.name,FG,900,K) + T(30,130,28,`${D.year} on LinkedIn`,FG,400,K) + totals.map(([l,v],i) => T(30,232+i*98,54,n(v),FG,900,K) + T(30,256+i*98,17,l,FG,600,K)).join(''),
+},
+movie: {
+  cover: () => R(0,0,360,640,'#2a0509') + R(60,120,240,330,'#fff3e2') + T(180,185,20,`${D.name} in`,AN,400,'#7d0f1c','middle') + T(180,275,84,'MY YEAR',AN,400,'#2a0509','middle',164) + T(180,340,48,'THE MOVIE',AN,400,'#c9243a','middle',164) + T(180,420,44,D.year,AN,400,'#2a0509','middle')
+    + P('M0 0H92Q84 330 24 440Q52 540 44 640H0Z','url(#fold)') + P('M360 0H268Q276 330 336 440Q308 540 316 640H360Z','url(#fold)') + P('M0 0H360V62Q330 98 300 66Q270 100 240 66Q210 100 180 66Q150 100 120 66Q90 100 60 66Q30 98 0 62Z','#c9243a') + R(0,0,360,14,'#e9b872')
+    + [40,110,180,250,320].map(x => P(`M${x-38} 640V585Q${x-38} 560 ${x} 560Q${x+38} 560 ${x+38} 585V640Z`,'#15080a')).join(''),
+  year: () => R(0,0,360,640,'#22345c') + C(275,235,46,'#fff3e2') + T(30,80,22,'Act one: the year builds',AN,400,'#ffb7a1') + T(30,165,84,n(D.views),AN,400,'#fff3e2') + T(30,198,22,'views',AN,400,'#fff3e2')
+    + D.months.map((v,i) => { const h = v/top*275, x = i*30, w = i===peak?'#fff3e2':'#f0a08c'; let s = R(x,560-h,29,h+80,i===peak?'#c9243a':i%2?'#0f1a33':'#16244a');
+        for (let y = 560-h+10; y < 548; y += 17) s += R(x+6,y,6,8,(i+(y|0))%3?w:'#33446c') + R(x+17,y,6,8,(i+(y|0))%2?w:'#33446c'); return s; }).join('')
+    + R(0,560,360,80,'#0a1122') + M.map((m,i) => T(i*30+14.5,580,13,m[0],AN,400,'#fff3e2','middle')).join('') + T(180,615,17,`${M[peak]} steals the scene: ${n(top)} views`,AN,400,'#ffb7a1','middle',330),
+  post: () => R(0,0,360,640,'#c9243a') + T(180,95,46,'THE CLIMAX',AN,400,'#fff3e2','middle') + `<g transform="rotate(-9 40 225)">${R(34,178,296,42,'#15080a')}${[0,1,2,3,4].map(i=>P(`M${50+i*60} 178h30l-16 42h-30z`,'#fff3e2')).join('')}</g>`
+    + R(34,228,296,300,'#15080a',4) + R(34,228,296,40,'#fff3e2') + [0,1,2,3,4].map(i=>P(`M${36+i*60} 228h30l16 40h-30z`,'#15080a')).join('') + R(34,330,296,2,'#fff3e2') + R(34,450,296,2,'#fff3e2') + R(181,450,2,78,'#fff3e2')
+    + T(50,310,25,`Scene: ${D.post.day}`,AN,400,'#fff3e2','start',264) + T(50,415,72,n(D.post.views),AN,400,'#fff3e2') + T(315,415,20,'views',AN,400,'#ffb7a1','end') + T(50,490,30,D.post.reactions,AN,400,'#fff3e2') + T(50,514,16,'reactions',AN,400,'#ffb7a1') + T(197,490,30,D.post.comments,AN,400,'#fff3e2') + T(197,514,16,'comments',AN,400,'#ffb7a1')
+    + T(180,580,20,`${D.post.outside}% came from outside your network`,AN,400,'#fff3e2','middle',310),
+  people: () => R(0,0,360,640,'#2a0509') + P('M168 640L20 60H340L192 640Z','url(#beam)') + R(20,60,320,240,'#fff3e2') + T(180,115,24,'Now showing to a full house',AN,400,'#7d0f1c','middle',280) + T(180,215,92,n(D.followers),AN,400,'#2a0509','middle') + T(180,255,24,'new followers',AN,400,'#2a0509','middle')
+    + [0,1,2,3].map(r => [...Array(7)].map((_,i) => { const x = i*62-6+(r%2)*30, y = 390+r*62, c = ['#6d1220','#560d19','#3c0a12','#15080a'][r]; return C(x,y,19,c)+P(`M${x-31} ${y+75}V${y+38}Q${x-29} ${y+20} ${x} ${y+20}Q${x+29} ${y+20} ${x+31} ${y+38}V${y+75}Z`,c); }).join('')).join('') + R(0,585,360,55,'#15080a') + T(180,619,20,`${n(D.reach)} people reached`,AN,400,'#fff3e2','middle'),
+  end: () => R(0,0,360,640,'#15080a') + T(180,100,54,'THE END',AN,400,'#fff3e2','middle') + T(180,150,18,'Starring',AN,400,'#e08a94','middle') + T(180,186,32,D.name,AN,400,'#fff3e2','middle') + totals.map(([l,v],i) => T(168,268+i*56,19,l,AN,400,'#e08a94','end') + T(192,270+i*56,34,n(v),AN,400,'#fff3e2')).join('') + R(120,490,120,2,'#c9243a') + T(180,545,26,`${D.name} will return`,AN,400,'#fff3e2','middle') + T(180,585,26,D.year+1,AN,400,'#e08a94','middle'),
+},
+newspaper: {
+  paper: (s) => R(0,0,360,640,'#f7f7f3') + s,
+  cover() { return this.paper(T(180,72,52,'The Yearly Post',UF,700,'#111','middle',320) + R(20,88,320,2,'#111') + T(20,105,13,`${D.year} edition`,OS,400,'#111') + T(340,105,13,'Price: one login',OS,400,'#111','end') + R(20,113,320,1,'#111')
+    + T(20,162,44,`${n(D.views)} views!`,OS,700,'#111','start',320) + T(20,196,25,`${D.name}'s posts are the talk of town`,OS,400,'#111','start',320)
+    + R(20,215,320,235,'#d9d9d3') + P('M20 215H340V450H20Z','url(#half)','opacity=".16"') + C(255,285,38,'#c8102e') + D.months.map((v,i)=>R(30+i*25.4,450-v/top*165,20,v/top*165,i===peak?'#111':'url(#half)')).join('') + T(20,468,13,`Views by month. ${M[peak]} towers over the rest.`,OS,400,'#111')
+    + R(180,485,1,125,'#111') + T(20,506,20,'Post stuns readers',OS,700,'#111','start',148) + lines(`${n(D.post.views)} views for one post on ${D.post.day}.`,15,OS,400,146).map((l,i)=>T(20,530+i*19,15,l,OS,400,'#111','start',148)).join('') + T(194,506,20,'Crowd grows',OS,700,'#111','start',146) + lines(`${n(D.followers)} new followers turned up this year.`,15,OS,400,144).map((l,i)=>T(194,530+i*19,15,l,OS,400,'#111','start',146)).join('')); },
+  year() { const avg = D.views/12; return this.paper(T(180,62,34,'Weather report',OS,700,'#111','middle') + R(20,76,320,2,'#111') + T(180,102,17,`${n(D.views)} views across the year`,OS,400,'#111','middle')
+    + D.months.map((v,i) => { const x = 73+(i%3)*107, y = 158+(i/3|0)*120; const cloud = c => C(x-11,y+4,11,c)+C(x+3,y-3,15,c)+C(x+16,y+5,10,c)+R(x-14,y+4,32,11,c,5);
+        const sun = [...Array(8)].map((_,k)=>`<path d="M${x} ${y-21}v-8" stroke="#c8102e" stroke-width="3" transform="rotate(${k*45} ${x} ${y})"/>`).join('')+C(x,y,16,'#c8102e');
+        const art = v > avg*1.2 ? sun : v > avg*.75 ? C(x+12,y-9,12,'#c8102e')+cloud('#8b8b86') : cloud('#111')+[-9,3,15].map(d=>`<path d="M${x+d} ${y+20}l-4 9" stroke="#111" stroke-width="2.5"/>`).join('');
+        return art + T(x,y+50,16,M[i],OS,700,'#111','middle') + T(x,y+68,16,n(v),OS,400,'#111','middle'); }).join('') + R(20,598,320,1,'#111') + T(180,620,16,`Brightest: ${M[peak]}. Quietest: ${M[low]}.`,OS,400,'#111','middle')); },
+  post() { return this.paper(R(0,0,360,118,'#c8102e') + T(180,92,88,'EXTRA!',OS,700,'#fff','middle') + T(180,158,28,'One post stops the presses',OS,700,'#111','middle',320) + R(20,172,320,1,'#111') + T(180,290,122,n(D.post.views),OS,700,'#111','middle',320) + T(180,336,20,`views, posted ${D.post.day}`,OS,400,'#111','middle')
+    + R(20,352,320,34,'url(#half)') + R(20,352,3.2*D.post.outside,34,'#111') + T(20,410,17,`${D.post.outside}% of readers from outside the network`,OS,400,'#111','start',320) + R(20,435,320,1,'#111') + R(180,435,1,130,'#111') + T(98,515,60,D.post.reactions,OS,700,'#111','middle') + T(98,545,18,'reactions',OS,400,'#111','middle') + T(262,515,60,D.post.comments,OS,700,'#111','middle') + T(262,545,18,'comments',OS,400,'#111','middle') + R(20,565,320,1,'#111') + T(180,597,17,'Full story in the comments',OS,400,'#111','middle')); },
+  people() { return this.paper(T(180,62,36,'Classifieds',OS,700,'#111','middle') + R(20,76,320,2,'#111') + `<rect x="20" y="96" width="320" height="215" fill="none" stroke="#111" stroke-width="3"/>` + T(180,132,24,'Followers wanted',OS,700,'#111','middle') + T(180,232,108,n(D.followers),OS,700,'#c8102e','middle') + T(180,284,20,'answered the advert',OS,400,'#111','middle')
+    + R(20,330,152,170,'#111') + T(96,365,19,'Now read by',OS,400,'#fff','middle',130) + T(96,425,46,n(D.reach),OS,700,'#fff','middle',130) + T(96,465,19,'people',OS,400,'#fff','middle') + `<rect x="188" y="330" width="152" height="170" fill="none" stroke="#111"/>` + T(264,365,19,'Letters page',OS,700,'#111','middle',130) + T(264,425,46,n(D.engagements),OS,700,'#111','middle',130) + T(264,465,19,'engagements',OS,400,'#111','middle')
+    + R(20,518,320,1,'#111') + T(180,555,22,'Lost: one quiet month',OS,700,'#111','middle') + T(180,583,17,`${M[low]}, last seen with ${n(D.months[low])} views`,OS,400,'#111','middle',310)); },
+  end() { return this.paper(T(180,64,36,'Final edition',OS,700,'#111','middle') + R(20,78,320,2,'#111') + T(180,108,18,`${D.name}'s ${D.year} results`,OS,400,'#111','middle') + totals.map(([l,v],i) => T(20,180+i*78,22,l,OS,400,'#111') + T(340,184+i*78,42,n(v),OS,700,i?'#111':'#c8102e','end') + R(20,204+i*78,320,1,'#111')).join('') + R(20,480,320,110,'#111') + T(180,525,26,'Tomorrow',OS,400,'#fff','middle') + T(180,565,32,`${D.year+1}: story to follow`,OS,700,'#fff','middle',290)); },
+},
+night: {
+  cover: () => { seed = 11; return R(0,0,360,640,'url(#dusk)') + [...Array(70)].map(()=>C(rnd()*360,rnd()*380,.7+rnd()*1.6,'#fff',.5+rnd()*.5)).join('') + C(262,120,46,'#fff4dc') + C(244,108,42,'#12304f')
+    + P('M0 470Q90 400 180 455T360 430V640H0Z','#3a6b80') + P('M0 520Q110 450 220 515T360 495V640H0Z','#1c4259') + P('M0 575Q120 520 230 570T360 555V640H0Z','#0a1f33') + P('M78 560l14-40 14 40zM96 556l12-30 12 30zM300 566l13-38 13 38z','#06131f') + T(30,240,84,D.year,JO,700,'#fff') + T(30,290,32,`${D.name}'s year`,JO,400,'#fff') + T(30,326,32,'in the stars',JO,400,'#fff'); },
+  year: () => { seed = 5; const p = D.months.map((v,i)=>[36+i*26.2,540-v/top*255]); return R(0,0,360,640,'url(#deep)') + [...Array(50)].map(()=>C(rnd()*360,rnd()*640,.6+rnd(),'#fff',.35)).join('') + T(30,80,24,'Your constellation',JO,400,'#cfe6f5') + T(30,160,80,n(D.views),JO,700,'#fff') + T(30,192,24,'views',JO,400,'#cfe6f5')
+    + `<polyline points="${p.map(q=>q.join()).join(' ')}" fill="none" stroke="#8fc3dd" stroke-width="1.5"/>` + p.map(([x,y],i)=>{ const r = 3+D.months[i]/top*7; return C(x,y,r*2.4,i===peak?'#ffb49a':'#8fc3dd',.25)+C(x,y,r,i===peak?'#ffb49a':'#fff')+T(x,585,14,M[i][0],JO,700,'#cfe6f5','middle'); }).join('') + T(p[peak][0],p[peak][1]-32,19,`${M[peak]}, ${n(top)}`,JO,700,'#ffcbb8','middle'); },
+  post: () => { seed = 21; return R(0,0,360,640,'url(#dusk)') + [...Array(60)].map(()=>C(rnd()*360,rnd()*420,.6+rnd()*1.3,'#fff',.6)).join('') + `<g transform="rotate(32 250 235)">${P('M-60 235L250 222A13 13 0 0 1 250 248Z','url(#tail)')}${C(250,235,26,'#ffb49a',.35)}${C(250,235,14,'#fff')}</g>`
+    + T(30,75,24,'A shooting star',JO,400,'#fff') + T(30,335,28,D.post.day,JO,700,'#fff') + T(30,420,92,n(D.post.views),JO,700,'#fff') + T(30,450,24,'views',JO,400,'#fff') + P('M0 485Q120 455 230 480T360 470V640H0Z','#0a1f33') + T(30,528,19,`${D.post.outside}% from beyond your network`,JO,400,'#fff') + T(30,582,38,D.post.reactions,JO,700,'#fff') + T(105,580,18,'reactions',JO,400,'#cfe6f5') + T(210,582,38,D.post.comments,JO,700,'#fff') + T(262,580,18,'comments',JO,400,'#cfe6f5'); },
+  people: () => { seed = 99; return R(0,0,360,640,'url(#deep)') + [...Array(D.followers)].map((_,i)=>C(14+(i%16)*22+rnd()*12,24+(i/16|0)*19+rnd()*11,1.1+rnd()*2.1,i%9?'#fff':'#ffb49a',.65+rnd()*.35)).join('') + T(30,500,88,n(D.followers),JO,700,'#fff') + T(30,533,23,'new followers, one star each',JO,400,'#fff') + T(30,588,22,`${n(D.reach)} people reached`,JO,700,'#ffcbb8'); },
+  end: () => { seed = 3; return R(0,0,360,640,'url(#dusk)') + [...Array(45)].map(()=>C(rnd()*360,rnd()*500,.6+rnd(),'#fff',.5)).join('') + T(30,85,32,`${D.name}, ${D.year}`,JO,700,'#fff') + totals.map(([l,v],i)=>P(`M46 ${152+i*92}l5 13 13 5-13 5-5 13-5-13-13-5 13-5z`,'#ffcbb8') + T(82,178+i*92,48,n(v),JO,700,'#fff') + T(82,202+i*92,19,l,JO,400,'#fff')).join('') + P('M0 545Q110 495 220 540T360 525V640H0Z','#0a1f33') + T(180,603,23,`Next rising: ${D.year+1}`,JO,400,'#fff','middle'); },
+},
+y2k: {
+  // A desktop window with a raised edge, a title bar and a close button.
+  win: (x,y,w,h,name,inner='',bar='url(#bar)') => R(x+5,y+5,w,h,'#1b2a6b') + R(x,y,w,h,'#fff') + R(x+2,y+2,w-2,h-2,'#6f6a8f') + R(x+2,y+2,w-4,h-4,'#dcd7ee') + R(x+5,y+5,w-10,24,bar) + T(x+12,y+23,20,name,VT,400,'#fff','start',w-52) + R(x+w-27,y+8,18,18,'#dcd7ee') + `<path d="M${x+w-22} ${y+13}l8 8m0-8l-8 8" stroke="#1b2a6b" stroke-width="2"/>` + inner,
+  btn: (x,y,w,s) => R(x,y,w,30,'#1b2a6b') + R(x,y,w-2,28,'#fff') + R(x+2,y+2,w-4,26,'#dcd7ee') + T(x+w/2,y+21,20,s,VT,400,'#1b2a6b','middle',w-8),
+  sky: () => R(0,0,360,640,'url(#aqua)') + [[60,90,1],[270,190,1.3],[90,430,1.2],[290,510,.9]].map(([x,y,s])=>`<g opacity=".55" transform="translate(${x} ${y}) scale(${s})">${C(-24,4,16,'#fff')}${C(0,-6,24,'#fff')}${C(26,4,17,'#fff')}${R(-38,2,80,18,'#fff',9)}</g>`).join('') + R(0,602,360,38,'#7a4df0') + R(0,602,360,3,'#b9a0ff') + R(8,609,76,25,'#ff5fb0',12) + T(46,628,20,'begin',VT,400,'#fff','middle') + T(345,628,20,'20:26',VT,400,'#fff','end'),
+  cover() { const ic = (x,y,art,s) => `<g transform="translate(${x} ${y})">${art}</g>` + T(x+22,y+64,18,s,VT,400,'#1b2a6b','middle',84);
+    return this.sky() + ic(26,28,P('M2 8h15l5 6h20v26H2z','#ffcf4a')+R(2,18,40,22,'#ffe08a'),'posts') + ic(26,120,P('M22 42C4 28 0 22 2 13Q8 2 22 12Q36 2 42 13C44 22 40 28 22 42Z','#ff5fb0'),'besties') + ic(26,212,C(22,22,20,'#ffe44d')+C(15,17,3,'#1b2a6b')+C(29,17,3,'#1b2a6b')+'<path d="M11 26q11 13 22 0" fill="none" stroke="#1b2a6b" stroke-width="3"/>','mood')
+      + this.win(100,60,236,300,'my_year.exe', R(112,100,212,190,'#fff') + T(218,193,78,'20',PX,400,'url(#chrome)','middle') + T(218,282,78,'26',PX,400,'url(#chrome)','middle') + this.btn(168,308,100,'play')) + this.win(30,410,280,140,`welcome back, ${D.name}`, T(170,480,24,'your year is ready',VT,400,'#1b2a6b','middle') + this.btn(75,502,80,'yay') + this.btn(185,502,80,'omg')); },
+  year() { return this.sky() + this.win(20,30,320,170,'counter.exe', T(180,130,86,n(D.views),PX,400,'#7a4df0','middle',270) + T(180,175,26,'post views this year',VT,400,'#1b2a6b','middle'))
+      + this.win(20,225,320,270,'months.chart', R(30,265,300,220,'#101a4a') + D.months.map((v,i)=>{ const k = Math.round(v/top*16); return [...Array(k)].map((_,j)=>R(39+i*24,446-j*11,19,9,i===peak?'#ff5fb0':'#5fe3e8')).join('') + T(48+i*24,476,19,M[i][0],VT,400,'#fff','middle'); }).join('')) + this.win(50,515,270,70,'top month', T(185,572,24,`${M[peak]}: ${n(top)} views`,VT,400,'#1b2a6b','middle',250)); },
+  post() { return this.sky() + this.win(14,24,270,150,'alert') + this.win(34,50,270,150,'alert') + this.win(54,76,286,245,'post_blew_up.exe', P('M85 128l24 42H61z','#ffcf4a') + R(83,143,4,14,'#1b2a6b') + R(83,160,4,4,'#1b2a6b') + T(118,145,24,'warning: too popular',VT,400,'#1b2a6b','start',210) + T(118,168,22,`posted ${D.post.day}`,VT,400,'#1b2a6b','start',210) + T(197,250,82,n(D.post.views),PX,400,'#ff2f94','middle',235) + this.btn(125,280,144,'views. wow'))
+      + this.win(20,350,320,96,'traffic', R(32,388,296,24,'#fff') + [...Array(Math.round(D.post.outside/4))].map((_,i)=>R(34+i*11.8,390,9.500,20,'#7a4df0')).join('') + T(180,436,22,`${D.post.outside}% from outside your network`,VT,400,'#1b2a6b','middle')) + this.win(20,470,150,112,'reactions', T(95,553,36,D.post.reactions,PX,400,'#7a4df0','middle',115)) + this.win(190,470,150,112,'comments', T(265,553,36,D.post.comments,PX,400,'#7a4df0','middle',115)); },
+  people() { const face = (x,y,c) => C(x,y,14,c)+C(x-5,y-3,2,'#1b2a6b')+C(x+5,y-3,2,'#1b2a6b')+`<path d="M${x-7} ${y+4}q7 8 14 0" fill="none" stroke="#1b2a6b" stroke-width="2"/>`;
+    return this.sky() + this.win(20,30,320,370,'new_friends.exe', R(32,70,296,190,'#fff') + [...Array(32)].map((_,i)=>face(58+(i%8)*35,95+(i/8|0)*46,['#ffe44d','#ff8fc8','#5fe3e8','#b9a0ff'][(i*3+(i/8|0))%4])).join('') + T(180,338,62,n(D.followers),PX,400,'#ff2f94','middle') + T(180,380,26,'new followers are online',VT,400,'#1b2a6b','middle')) + this.win(40,430,280,145,'reach.exe', T(180,520,56,n(D.reach),PX,400,'#7a4df0','middle',250) + T(180,555,24,'people reached',VT,400,'#1b2a6b','middle')); },
+  end() { return this.sky() + this.win(20,40,320,400,`${D.name}_${D.year}.txt`, R(32,80,296,348,'#fff') + totals.map(([l,v],i)=>T(48,128+i*82,36,n(v),PX,400,['#ff2f94','#7a4df0','#0b8f9c','#1b2a6b'][i],'start',262) + T(48,154+i*82,23,l.toLowerCase(),VT,400,'#1b2a6b')).join('')) + this.win(40,465,280,115,'shut down', T(180,525,24,`save ${D.year} and continue?`,VT,400,'#1b2a6b','middle',250) + this.btn(75,540,90,'yes') + this.btn(195,540,90,'also yes')); },
+},
+city: {
+  palm: (x,base,h,c) => `<path d="M${x} ${base}Q${x+h*.05} ${base-h*.5} ${x-h*.02} ${base-h}" fill="none" stroke="${c}" stroke-width="${Math.max(2.5,h*.035)}"/>` + [[-1,.25],[-.85,-.12],[-.4,-.35],[.4,-.35],[.85,-.12],[1,.25]].map(([a,b])=>{ const r = Math.min(46,10+h*.16), X = x-h*.02, Y = base-h; return P(`M${X} ${Y}Q${X+a*r*.5} ${Y+b*r-r*.38} ${X+a*r} ${Y+b*r}Q${X+a*r*.45} ${Y+b*r-r*.08} ${X} ${Y}Z`,c); }).join(''),
+  sky: () => R(0,0,360,640,'url(#heat)'),
+  town: (y) => [[0,70],[34,110],[62,60],[100,140],[138,85],[176,55],[205,120],[246,75],[280,150],[318,95]].map(([x,h])=>R(x,y-h,44,h+4,'#7a2368')).join(''),
+  car: (x,y,s,c) => `<g transform="translate(${x} ${y}) scale(${s})">${P('M-48 34v18h20V34zM28 34v18h20V34z','#160b24')}${P('M-36 -6Q-30 -32 -20 -34H20Q30 -32 36 -6Z','#2b1445')}${P('M-30 -8Q-25 -27 -18 -28H18Q25 -27 30 -8Z','#8fd8e8')}${P('M-54 8Q-52 -8 -38 -8H38Q52 -8 54 8V38Q54 42 48 42H-48Q-54 42 -54 38Z',c)}${R(-49,6,22,10,'#ffe98a',3)}${R(27,6,22,10,'#ffe98a',3)}${R(-15,20,30,12,'#fff',2)}${R(-54,34,108,5,'#160b24')}</g>`,
+  // Bold comic outline around everything inside.
+  ink: (inner, w = 5) => `<g stroke="#160b24" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke">${inner}</g>`,
+  // The month's place on the map follows its order in the year. The route always ends at the biggest month.
+  map(x, y, r) { const spot = i => [x-r*.62+i*r*.112, y+r*(i%2?-.12:.3)-i*r*.03], [px,py] = spot(peak), [sx,sy] = [x-r*.45, y+r*.62];
+    return `<clipPath id="mini"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath><g clip-path="url(#mini)">${R(x-r,y-r,2*r,2*r,'#4c2a6e')}${P(`M${x-r} ${y-r}H${x+r}V${y-r*.55}Q${x} ${y-r*.2} ${x-r} ${y-r*.6}Z`,'#5fe3e8')}`
+      + [[-1,.62,1,.62],[-1,.1,1,-.1],[-.45,-1,-.45,1],[.5,-1,.5,1],[0,-.4,0,1]].map(([a,b,c,d])=>`<path d="M${x+a*r} ${y+b*r}L${x+c*r} ${y+d*r}" stroke="#8b66b5" stroke-width="7"/>`).join('')
+      + `<path d="M${sx} ${sy}H${px}V${py}" fill="none" stroke="#ffe07a" stroke-width="6" stroke-linejoin="round"/></g><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#160b24" stroke-width="6"/>`
+      + P(`M${sx} ${sy-11}l9 19-9-5-9 5z`,'#fff') + C(px,py,11,'#ff3d7f') + at(icons.Star,px,py,13,24,'#fff'); },
+  weekday: ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date(`${D.post.day} ${D.year}`).getDay()],
+  cover() { const skin = '#b87850', shade = '#965c3a';
+    return this.sky() + C(180,330,135,'#ffe07a') + '<rect width="360" height="480" fill="url(#half)" opacity=".1"/>' + this.town(470) + R(0,470,360,170,'#33184f') + this.palm(34,560,370,'#160b24') + this.palm(330,560,300,'#160b24')
+      + this.ink(this.car(66,520,1,'#5fe3e8'),3)
+      + this.ink(P('M62 645Q66 535 135 512L225 512Q294 535 298 645Z','#ff3d7f') + P('M146 508L180 575L214 508Z','#fff') + P('M135 512L150 500L180 575L160 645H120Z','#c91f60') + P('M225 512L210 500L180 575L200 645H240Z','#c91f60')
+        + R(158,455,44,58,shade) + P('M130 385Q128 462 180 484Q232 462 230 385Q228 335 180 333Q132 335 130 385Z',skin)
+        + P('M124 398Q98 372 112 340Q112 306 146 308Q166 284 196 298Q230 290 240 322Q264 342 248 370Q250 390 236 398Q234 366 214 358Q176 370 148 356Q130 366 124 398Z','#33184f')
+        + P('M136 384H176V398Q172 416 156 416Q139 414 136 398Z','#160b24') + P('M184 384H224V398Q221 414 204 416Q188 416 184 398Z','#160b24'))
+      + '<path d="M176 389h8M181 418q-5 12 3 13M162 449q20 11 38-5" fill="none" stroke="#160b24" stroke-width="4" stroke-linecap="round"/>' + P('M142 389h13l-9 16q-4-4-4-9zM190 389h13l-9 16q-4-4-4-9z','#ff9ec0')
+      + this.ink(P('M262 645L270 555H322L340 645Z','#ff3d7f') + `<g transform="rotate(8 296 480)">${R(270,430,54,98,'#5fe3e8',8)}${R(277,440,40,72,'#fff',3)}</g>` + P('M268 560Q256 520 270 508Q282 502 284 516L316 512Q330 512 328 528Q332 548 322 560Z',skin)) + at(icons.Heart,299,474,28,24,'#ff3d7f')
+      + this.ink(T(180,88,64,'Sunset City',KA,400,'#fff','middle',320),12) + this.ink(T(180,130,28,`${D.name}'s story, ${D.year}`,BC,700,'#ffe07a','middle'),7); },
+  year() { return this.sky() + C(275,290,50,'#ffe07a') + T(28,58,20,'Mission 1',BC,700,'#ffe07a') + T(28,88,29,'Operation: Get Noticed',BC,700,'#fff') + T(28,172,90,n(D.views),BC,700,'#fff','start',310) + T(28,202,25,'views this year',BC,700,'#fff') + this.town(470) + R(0,545,360,95,'#33184f') + D.months.map((v,i)=>this.palm(22+i*28.8,548,v/top*265,i===peak?'#fff':'#1c0d30')+T(22+i*28.8,572,18,M[i][0],BC,700,'#fff','middle')).join('') + this.map(90,292,62) + R(38,362,104,28,'#160b24',5) + T(90,382,18,`Go to ${M[peak]}`,BC,700,'#ffe07a','middle',94) + T(180,612,21,`Tallest palm: ${M[peak]}, ${n(top)} views`,BC,700,'#ffe07a','middle',325); },
+  post() { const say = (x,y,w,h,c,words,col) => R(x,y,w,h,c,9) + words.map((t,i)=>T(x+9,y+20+i*19,17,t,BC,700,col,'start',w-18)).join('');
+    return this.sky() + this.town(280) + this.palm(330,290,190,'#1c0d30') + R(0,280,360,360,'#33184f') + `<g transform="rotate(-4 180 110)">${R(-20,72,400,82,'#160b24')}${T(180,130,54,'Mission complete',KA,400,'#ffe07a','middle',325)}</g>` + T(28,212,20,'Mission 2',BC,700,'#ffe07a') + T(28,242,29,`The ${this.weekday} Post`,BC,700,'#fff','start',165)
+      + T(24,375,98,n(D.post.views),BC,700,'#fff','start',165) + T(28,408,25,'views',BC,700,'#ff9ec0') + T(28,455,22,'Posted',BC,700,'#ff9ec0') + T(28,484,27,D.post.day,BC,700,'#fff','start',160)
+      + `<g transform="rotate(5 272 360)">${this.ink(R(202,205,140,310,'#160b24',18))}${R(210,222,124,276,'#fbf4ff',8)}${R(210,222,124,34,'#7a2368',8)}${T(272,245,18,'The crew',BC,700,'#fff','middle')}`
+      + say(216,268,44,28,'#e2d3f5',['Yo!'],'#160b24') + say(216,303,104,48,'#e2d3f5',[`${n(D.post.views)} views`,'on your post?!'],'#160b24') + say(262,361,66,28,'#ff3d7f',['easy.'],'#fff') + say(216,398,108,48,'#e2d3f5',[`${M[peak]} is`,'your city now'],'#160b24') + R(216,460,112,28,'#ece4f7',14) + T(228,479,16,'Message',BC,700,'#6b5a80') + '</g>'
+      + R(28,535,304,2,'#7a2368') + [[D.post.reactions,'reactions',62],[D.post.comments,'comments',170],[D.post.outside+'%','outside network',285]].map(([v,l,x])=>T(x,580,40,v,BC,700,'#ffe07a','middle')+T(x,606,18,l,BC,700,'#fff','middle',110)).join(''); },
+  people() { return this.sky() + this.town(210) + R(0,210,360,430,'#33184f') + P('M130 210H230L420 640H-60Z','#4c2a6e') + this.car(160,240,.38,'#5fe3e8') + this.car(205,262,.5,'#ffe07a') + this.car(140,302,.72,'#b98cff') + this.car(228,352,.95,'#5fd39a') + this.car(125,425,1.25,'#ff3d7f') + T(28,50,20,'Mission 3',BC,700,'#ffe07a') + T(28,80,29,'Build the Crew',BC,700,'#fff') + R(0,490,360,150,'#160b24') + T(28,572,86,n(D.followers),BC,700,'#ffe07a') + T(160,545,25,'new followers',BC,700,'#fff','start',185) + T(160,574,22,'riding with you',BC,700,'#ff9ec0','start',185) + T(28,614,23,`${n(D.reach)} people reached`,BC,700,'#fff'); },
+  end() { return this.sky() + this.town(640) + this.palm(330,640,300,'#1c0d30') + `<rect width="360" height="640" fill="#160b24" opacity=".72"/>` + T(28,90,50,'Game paused',KA,400,'#fff','start',300) + ['Stats','Map','Crew'].map((s,i)=>R(28+i*104,115,96,36,i?'#4c2a6e':'#ff3d7f')+T(76+i*104,140,22,s,BC,700,'#fff','middle')).join('') + totals.map(([l,v],i)=>R(28,170+i*82,304,72,'#33184f') + T(44,215+i*82,23,l,BC,700,'#fff') + T(316,221+i*82,44,n(v),BC,700,'#ffe07a','end',165)).join('') + T(28,550,24,`${D.name}, ${D.year}`,BC,700,'#fff') + T(28,590,24,`Mission 4: ${D.year+1}`,BC,700,'#ff9ec0'); },
+},
+};
+
+// ---------- Custom theme ----------
+const fonts = { Clean:['Figtree',900,400], Playful:['Fredoka',600,400], Elegant:['Playfair Display',800,400], Tall:['Oswald',700,400], Handwritten:['Caveat',700,700], Typewriter:['Space Mono',700,400], Script:['Pacifico',400,400] };
+const pals = [['#ffd9e4','#4a0d2b','#e5386d'],['#d8f0e3','#12382b','#ff7a50'],['#263c8f','#ffffff','#ffcf4a'],['#fff1c9','#3a2410','#e8742c'],['#e4dcff','#2a1460','#7a4df0'],['#101010','#ffffff','#ff5a7a']];
+const shapes = { // drawn in a 100 by 100 box
+  Circle:'M50 2A48 48 0 1 1 49.9 2Z', Square:'M4 4H96V96H4Z', Rounded:'M26 4H74Q96 4 96 26V74Q96 96 74 96H26Q4 96 4 74V26Q4 4 26 4Z', Hexagon:'M50 0L95 25V75L50 100L5 75V25Z',
+  Flower:[...Array(8)].map((_,k)=>{const a=k*Math.PI/4,x=50+31*Math.cos(a),y=50+31*Math.sin(a);return `M${x-19} ${y}a19 19 0 1 0 38 0a19 19 0 1 0 -38 0Z`}).join('')+'M16 50a34 34 0 1 0 68 0a34 34 0 1 0 -68 0Z',
+  Burst:'M'+[...Array(32)].map((_,k)=>{const r=k%2?41:50,a=k*Math.PI/16;return `${(50+r*Math.cos(a)).toFixed(1)} ${(50+r*Math.sin(a)).toFixed(1)}`}).join('L')+'Z' };
+const icons = { // drawn in a 24 by 24 box
+  Star:'M12 1.5l3.2 6.9 7.5.9-5.5 5.1 1.4 7.4L12 18.1l-6.6 3.7 1.4-7.4L1.300 9.300l7.500-.9z', Heart:'M12 21.500C4 15.500 1.500 11.700 1.500 8A5.700 5.700 0 0 1 12 5a5.700 5.700 0 0 1 10.500 3c0 3.700-2.500 7.500-10.500 13.500z',
+  Bolt:'M14 1L3.500 14H11l-1.500 9L20.500 9.500H13z', Plane:'M1.500 11.500L22.500 2l-6.500 20-4.500-7.500L18 7 8.500 13.500z', Coffee:'M3 8h14v2h1.500a3.700 3.700 0 0 1 0 7.500h-2A6 6 0 0 1 11 21H9a6 6 0 0 1-6-6zM17 12v3.500h1.500a1.700 1.700 0 0 0 0-3.500zM6.500 1.500h2v4h-2zM11.500 1.500h2v4h-2z',
+  Case:'M8 6V3h8v3h6v7H2V6zM10 6h4V5h-4zM2 14.500h8V17h4v-2.500h8V21H2z', Sun:'M12 6.500a5.500 5.500 0 1 1 0 11 5.500 5.500 0 0 1 0-11zM11 1h2v3.500h-2zM11 19.500h2V23h-2zM1 11h3.500v2H1zM19.500 11H23v2h-3.500zM3.500 5L5 3.500 7.500 6 6 7.500zM16.500 18l1.500-1.500 2.500 2.500-1.500 1.500zM3.500 19L6 16.500 7.500 18 5 20.500zM16.500 6L19 3.500 20.500 5 18 7.500z' };
+const patterns = ['Plain','Dots','Stripes','Grid','Waves','Rays','Confetti'];
+const start = { title:'My year, my way', font:'Playful', bg:'#ffd9e4', fg:'#4a0d2b', hi:'#e5386d', pattern:'Waves', shape:'Flower', icon:'Heart' };
+let c = { ...start };
+const valid = (s) => s && fonts[s.font] && shapes[s.shape] && icons[s.icon] && patterns.includes(s.pattern) && [s.bg,s.fg,s.hi].every(v => /^#[0-9a-f]{6}$/i.test(v)) && typeof s.title === 'string';
+try { const s = JSON.parse(localStorage.getItem('wrapped-theme')); if (valid(s)) c = { ...start, ...s }; } catch {}
+
+const lum = h => [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+const ratio = (a,b) => { const [x,y] = [lum(a),lum(b)].sort((p,q)=>q-p); return (x+.05)/(y+.05); };
+const readable = (want, on, least = 4.5) => ratio(want,on) >= least ? want : ratio('#111111',on) > ratio('#ffffff',on) ? '#111111' : '#ffffff';
+
+const at = (d, x, y, s, box, col, o = 1, rot = 0) => `<path d="${d}" fill="${col}" opacity="${o}" transform="translate(${x} ${y}) rotate(${rot}) scale(${s/box}) translate(${-box/2} ${-box/2})"/>`;
+function pattern() {
+  const h = c.hi, o = .2; let s = '';
+  if (c.pattern === 'Dots') for (let y=0;y<23;y++) for (let x=0;x<13;x++) s += C(x*30+(y%2)*15,y*30,4,h,o);
+  if (c.pattern === 'Stripes') for (let i=-16;i<16;i+=2) s += P(`M${i*26} 640L${i*26+640} 0h26L${i*26+26} 640Z`,h,`opacity="${o*.8}"`);
+  if (c.pattern === 'Grid') { for (let i=0;i<=360;i+=30) s += `<path d="M${i} 0V640" stroke="${h}" opacity="${o*1.4}"/>`; for (let i=5;i<=640;i+=30) s += `<path d="M0 ${i}H360" stroke="${h}" opacity="${o*1.4}"/>`; }
+  if (c.pattern === 'Waves') for (let i=0;i<4;i++) s += P(`M0 ${430+i*55}Q90 ${385+i*55} 180 ${430+i*55}T360 ${430+i*55}V640H0Z`,h,`opacity="${o*.7}"`);
+  if (c.pattern === 'Rays') for (let i=0;i<12;i++) s += P('M180 320L140 -420H220Z',h,`opacity="${o*.8}" transform="rotate(${i*30} 180 320)"`);
+  if (c.pattern === 'Confetti') { seed = 17; for (let i=0;i<60;i++) s += at(shapes[c.shape],rnd()*360,rnd()*640,8+rnd()*12,100,i%3?h:readable(c.fg,c.bg),o*1.2,rnd()*90); }
+  return s;
+}
+function custom(kind) {
+  const [fam,W,L] = fonts[c.font], f = `"${fam}",sans-serif`, fg = readable(c.fg,c.bg), hi = c.hi, on = readable(c.bg,hi,3), I = icons[c.icon], S = shapes[c.shape];
+  const base = R(0,0,360,640,c.bg) + pattern();
+  if (kind === 'cover') { const t = lines(c.title.trim() || D.name,50,f,W,300).slice(0,3); return base + at(S,180,215,270,100,hi) + at(I,180,215,112,24,on) + t.map((l,i)=>T(180,440+i*52,50,l,f,W,fg,'middle',310)).join('') + T(180,452+t.length*52,25,`${D.name}, ${D.year}`,f,L,fg,'middle'); }
+  if (kind === 'year') return base + T(30,85,27,'My posts were seen',f,L,fg) + T(30,170,84,n(D.views),f,W,fg,'start',300) + T(30,206,27,'times',f,L,fg)
+    + D.months.map((v,i)=>{ const x=41+i*25.3, y=550-v/top*215; return R(x-3,y,6,550-y,i===peak?hi:fg,3) + at(S,x,y,i===peak?38:21,100,i===peak?hi:fg) + T(x,580,14,M[i][0],f,W,fg,'middle'); }).join('') + T(30,612,17,`Biggest month: ${M[peak]}, ${n(top)}`,f,L,fg);
+  if (kind === 'post') return base + T(180,75,28,'My standout post',f,W,fg,'middle') + T(180,108,23,D.post.day,f,L,fg,'middle') + at(S,180,285,310,100,hi) + T(180,302,70,n(D.post.views),f,W,on,'middle',205) + T(180,336,24,'views',f,L,on,'middle') + T(180,480,19,`${D.post.outside}% from outside my network`,f,L,fg,'middle') + T(105,550,50,D.post.reactions,f,W,fg,'middle') + T(105,580,19,'reactions',f,L,fg,'middle') + T(255,550,50,D.post.comments,f,W,fg,'middle') + T(255,580,19,'comments',f,L,fg,'middle');
+  if (kind === 'people') return base + [...Array(20)].map((_,i)=>at(I,54+(i%5)*63,80+(i/5|0)*62,42,24,i%3?fg:hi)).join('') + T(30,430,104,n(D.followers),f,W,fg) + T(30,468,28,'new followers',f,L,fg) + T(30,540,46,n(D.reach),f,W,fg) + T(30,570,22,'people reached',f,L,fg);
+  return base + T(30,85,38,D.name,f,W,fg) + T(30,120,24,`${D.year} on LinkedIn`,f,L,fg) + totals.map(([l,v],i)=>at(S,64,200+i*98,72,100,hi) + at(I,64,200+i*98,30,24,on) + T(116,207+i*98,46,n(v),f,W,fg,'start',215) + T(116,231+i*98,18,l,f,L,fg,'start',215)).join('');
+}
+
+const kinds = ['cover','year','post','people','end'];
+const names = { classic:'Classic', movie:'Movie', newspaper:'Newspaper', night:'Night Sky', y2k:'Y2K Desktop', city:'Sunset City' };
+function drawMine() {
+  const x = $('mine').scrollLeft;
+  $('mine').innerHTML = kinds.map(k => card(said[k], custom(k))).join('');
+  $('mine').scrollLeft = x;
+  const cover = document.querySelector('#covers a[href="#custom"] svg');
+  if (cover) cover.outerHTML = card(said.cover, custom('cover'));
+  const used = readable(c.fg,c.bg);
+  $('note').textContent = used === c.fg ? '' : `That text colour is hard to read on this background, so the cards use ${used === '#ffffff' ? 'white' : 'black'}.`;
+}
+function drawAll() {
+  $('covers').innerHTML = Object.keys(names).map(t => `<a href="#${t}">${card(names[t]+' theme cover', themes[t].cover())}${names[t]}</a>`).join('') + `<a href="#custom">${card('cover', custom('cover'))}Your own</a>`;
+  for (const t in names) document.querySelector(`#${t} .row`).innerHTML = kinds.slice(1).map(k => card(said[k], themes[t][k]())).join('');
+  drawMine();
+}
+
+// ---------- Controls ----------
+const radio = (key, v, html) => `<label><input type="radio" name="${key}" id="${key}-${v}" value="${v}">${html}</label>`;
+$('o-font').innerHTML = Object.entries(fonts).map(([k,[f,w]]) => radio('font',k,`<span style="font:${w} 18px '${f}',sans-serif">${k}</span>`)).join('');
+$('o-pattern').innerHTML = patterns.map(k => radio('pattern',k,k)).join('');
+$('o-shape').innerHTML = Object.entries(shapes).map(([k,d]) => radio('shape',k,`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>${k}`)).join('');
+$('o-icon').innerHTML = Object.entries(icons).map(([k,d]) => radio('icon',k,`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>${k}`)).join('');
+$('pals').innerHTML = pals.map((p,i) => `<button type="button" class="pal" data-p="${i}" aria-label="Colour set ${i+1}">${p.map(v=>`<i style="background:${v}"></i>`).join('')}</button>`).join('');
+
+function sync() {
+  for (const k of ['title','bg','fg','hi']) $(k).value = c[k];
+  for (const k of ['font','pattern','shape','icon']) $(`${k}-${c[k]}`).checked = true;
+}
+function changed() {
+  try { localStorage.setItem('wrapped-theme', JSON.stringify(c)); } catch {}
+  drawMine();
+  const [f,w] = fonts[c.font];
+  document.fonts.load(`${w} 40px "${f}"`).then(drawMine, () => {});
+}
+const pick = a => a[Math.random()*a.length|0];
+$('form').addEventListener('submit', e => e.preventDefault());
+$('form').addEventListener('input', e => { c[e.target.name || e.target.id] = e.target.value; changed(); });
+$('pals').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { [c.bg,c.fg,c.hi] = pals[b.dataset.p]; sync(); changed(); } });
+$('surprise').onclick = () => { const p = pick(pals); c = { title:c.title, font:pick(Object.keys(fonts)), bg:p[0], fg:p[1], hi:p[2], pattern:pick(patterns), shape:pick(Object.keys(shapes)), icon:pick(Object.keys(icons)) }; sync(); changed(); };
+$('reset').onclick = () => { c = { ...start }; sync(); changed(); };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const slide = d => $('mine').scrollBy({ left: d * ($('mine').firstElementChild.getBoundingClientRect().width + 16), behavior: calm ? 'auto' : 'smooth' });
+$('back').onclick = () => slide(-1);
+$('next').onclick = () => slide(1);
+$('mine').addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); slide(e.key === 'ArrowLeft' ? -1 : 1); } });
+
+sync(); drawAll();
+document.fonts.ready.then(drawAll);
+}
+</script>
+</body>
+</html>
