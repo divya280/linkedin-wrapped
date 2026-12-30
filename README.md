@@ -15,9 +15,9 @@ There is nothing to install. You can also download this repository and open `ind
    the colours, fonts, layout, motion, background (even your own photo), shapes, icons and card titles. Every theme shows the same numbers.
 3. Press **Next** to see your cards. They move as they come in. Swipe, or press **Play** to watch them all. Press
    **Caption** to reword any card. The numbers always come from your data and can't be edited on a card. You can change the theme or go back to your details at any time.
-4. Download any card, or press **Share on LinkedIn**. LinkedIn opens with
-   your caption and all your cards are copied as one picture, ready to paste into the post. You can also
-   share a swipeable PDF or just one card. LinkedIn doesn't let websites attach pictures, so adding them
+4. Download any card, or press **Share on LinkedIn**. All your
+   cards are downloaded as one picture and LinkedIn opens with a caption about your year, which you can edit.
+   Add the picture from your downloads. You can also share a swipeable PDF or just one card. LinkedIn doesn't let websites attach pictures, so adding them
    is the one step you do yourself.
 
 The analytics export also adds cards for the people you reached, a post that stood out, engagement with

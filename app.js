@@ -2,7 +2,7 @@
   "use strict";
 
   const { readFiles, merge, summarize, parseCount } = globalThis.WrappedData;
-  const { W, H, build, draw } = globalThis.WrappedCards;
+  const { W, H, build, draw, postText } = globalThis.WrappedCards;
   const Themes = globalThis.WrappedThemes;
   const { makePdf } = globalThis.WrappedPdf;
   const $ = (id) => document.getElementById(id);
@@ -328,8 +328,8 @@
   };
 
   // ---------- Sharing ----------
-  // LinkedIn lets a web page fill in the caption but not attach a picture, so the picture is
-  // copied for the user to paste. It is also saved, in case pasting doesn't work.
+  // LinkedIn lets a web page fill in the caption but not attach a picture, so the file is
+  // saved for the user to add from their downloads.
   // LinkedIn opens in its own window beside the steps.
 
   const dialog = $("share-dialog");
@@ -383,18 +383,6 @@
     $("share-title").focus();
   }
 
-  // Browsers only allow copying a picture while this page is in front, so copy before opening LinkedIn.
-  async function copyPicture(blob) {
-    try {
-      // Don't wait long: browsers block the LinkedIn window if it opens too late after the press.
-      await Promise.race([
-        navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Copying took too long.")), 1500)),
-      ]);
-      return true;
-    } catch { return false; }
-  }
-
   // Returns false if the browser blocked the window. The Open LinkedIn button still works then.
   function openLinkedIn(url) {
     const width = Math.max(600, Math.min(1000, screen.availWidth - 520));
@@ -410,7 +398,7 @@
     const what = choice(), pdf = what === "pdf";
     const make = () => (pdf ? allCardsPdf() : what === "all" ? allCardsImage() : cardImage(index));
     const name = fileName(pdf ? ".pdf" : what === "all" ? "-all.png" : `-${index + 1}.png`);
-    const text = `My ${form.year.value} on LinkedIn, wrapped. #LinkedInWrapped`;
+    const text = postText(current());
 
     if (viaMenu()) {
       await navigator.share({ files: [new File([await make()], name, { type: pdf ? "application/pdf" : "image/png" })], text });
@@ -421,7 +409,6 @@
     const url = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`;
     $("share-open").href = url;
     const file = await make();
-    const copied = !pdf && await copyPicture(file);
     save(file, name);
     const opened = openLinkedIn(url);
     $("share-open").textContent = opened ? "Open LinkedIn again" : "Open LinkedIn";
@@ -432,14 +419,6 @@
         ["In the post, press ", ["+"], " and choose ", ["Add a document"], "."],
         ["Pick ", [name], " from your downloads, give it a title, then press Post."],
       ]);
-    } else if (copied) {
-      const keys = /Mac/.test(navigator.platform) ? "Cmd + V" : "Ctrl + V";
-      showAdding("Now paste your cards into the post", [
-        ...first,
-        ["Click in the post under your caption and press ", [keys], "."],
-        ["Press Post."],
-        ["If nothing appears, press the ", ["picture icon"], " and pick ", [name], " from your downloads."],
-      ], file);
     } else {
       showAdding("Your picture is saved. Now add it to your post", [
         ...first,

@@ -7,6 +7,8 @@
   const INK = "#10243e", CREAM = "#fbf4e4", TOMATO = "#ee6a4a", BUTTER = "#f6d066", MINT = "#b9e0cd", BLUE = "#2450c8";
   const MONTHS = globalThis.WrappedData.MONTHS;
 
+  const SITE = "https://linkedin-wrapped-div.vercel.app";
+
   const fmt = (n) => Math.round(n).toLocaleString("en");
   const day = (date) => `${date.d} ${MONTHS[date.m - 1]}`;
   const plural = (n, one, many) => (n === 1 ? one : many);
@@ -373,5 +375,30 @@
     text(ctx, footer, M, H - 80, 36, { weight: 600 });
   }
 
-  globalThis.WrappedCards = { W, H, build, draw };
+  // The words filled in for the LinkedIn post. Only numbers the person has are mentioned.
+  function postText(d) {
+    const count = (n, one, many) => `${fmt(n)} ${plural(n, one, many)}`;
+    const posts = d.posts && count(d.posts, "post", "posts");
+    const grew = [
+      d.followers && `gained ${count(d.followers, "follower", "followers")}`,
+      d.connections && `made ${count(d.connections, "new connection", "new connections")}`,
+    ].filter(Boolean).join(" and ");
+    const said = [
+      posts && d.impressions ? `I shared ${posts}, with ${count(d.impressions, "view", "views")} across the year.`
+        : posts ? `I shared ${posts}.`
+        : d.impressions && `My posts were seen ${count(d.impressions, "time", "times")}.`,
+      grew && `I ${posts || d.impressions ? "also " : ""}${grew}.`,
+      d.courses && `I watched ${count(d.courses, "LinkedIn Learning course", "LinkedIn Learning courses")}.`,
+    ].filter(Boolean);
+    if (!said.length && d.comments) said.push(`I wrote ${count(d.comments, "comment", "comments")}.`);
+    return [
+      `I took a look back at my ${d.year} on LinkedIn.`,
+      said.join(" "),
+      "Thank you to everyone who read my posts, left a comment or got in touch.",
+      `I made these cards with LinkedIn Wrapped: ${SITE}`,
+      "#LinkedInWrapped",
+    ].filter(Boolean).join("\n\n");
+  }
+
+  globalThis.WrappedCards = { W, H, build, draw, postText };
 })();

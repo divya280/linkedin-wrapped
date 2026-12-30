@@ -315,3 +315,17 @@ test("invisible characters are left out, and an emoji can't be a number", () => 
   }
   assert.ok(isValid({ ...START, emoji: "\u{1F680}" }) && !isValid({ ...START, emoji: "9" }));
 });
+
+test("the post text mentions only the numbers someone has", () => {
+  const { postText } = globalThis.WrappedCards;
+  const said = (d) => postText({ year: 2026, ...d }).split("\n\n")[1];
+  assert.equal(said({ posts: 21, impressions: 48210, followers: 312, connections: 186 }),
+    "I shared 21 posts, with 48,210 views across the year. I also gained 312 followers and made 186 new connections.");
+  assert.equal(said({ impressions: 1, followers: 1 }), "My posts were seen 1 time. I also gained 1 follower.");
+  assert.equal(said({ posts: 0, connections: 1, courses: 2 }), "I made 1 new connection. I watched 2 LinkedIn Learning courses.");
+  assert.equal(said({ comments: 5 }), "I wrote 5 comments.");
+  const none = postText({ year: 2026, reach: 50 });
+  assert.match(none, /my 2026 on LinkedIn/);
+  assert.match(none, /made these cards with LinkedIn Wrapped/);
+  assert.doesNotMatch(none, /undefined|NaN|\n{3}/);
+});
