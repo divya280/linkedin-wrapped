@@ -55,10 +55,6 @@ The longer plan is in [LINKEDIN_WRAPPED.md](LINKEDIN_WRAPPED.md).
 
 With Node.js installed, run `node --test`.
 
-## Contributing
-
-Issues and pull requests are welcome. Never commit real LinkedIn export files; use made-up data in
-tests and examples.
 
 ## License
 
