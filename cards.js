@@ -7,8 +7,6 @@
   const INK = "#10243e", CREAM = "#fbf4e4", TOMATO = "#ee6a4a", BUTTER = "#f6d066", MINT = "#b9e0cd", BLUE = "#2450c8";
   const MONTHS = globalThis.WrappedData.MONTHS;
 
-  const SITE = "https://linkedin-wrapped-div.vercel.app";
-
   const fmt = (n) => Math.round(n).toLocaleString("en");
   const day = (date) => `${date.d} ${MONTHS[date.m - 1]}`;
   const plural = (n, one, many) => (n === 1 ? one : many);
@@ -376,6 +374,7 @@
   }
 
   // The words filled in for the LinkedIn post. Only numbers the person has are mentioned.
+  // No web address here: LinkedIn turns it into a preview, and then a picture cannot be added.
   function postText(d) {
     const count = (n, one, many) => `${fmt(n)} ${plural(n, one, many)}`;
     const posts = d.posts && count(d.posts, "post", "posts");
@@ -395,7 +394,7 @@
       `I took a look back at my ${d.year} on LinkedIn.`,
       said.join(" "),
       "Thank you to everyone who read my posts, left a comment or got in touch.",
-      `I made these cards with LinkedIn Wrapped: ${SITE}`,
+      "I made these cards with LinkedIn Wrapped.",
       "#LinkedInWrapped",
     ].filter(Boolean).join("\n\n");
   }

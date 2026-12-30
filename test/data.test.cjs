@@ -327,5 +327,6 @@ test("the post text mentions only the numbers someone has", () => {
   const none = postText({ year: 2026, reach: 50 });
   assert.match(none, /my 2026 on LinkedIn/);
   assert.match(none, /made these cards with LinkedIn Wrapped/);
+  assert.doesNotMatch(none, /https?:|\.app\b/); // a link stops people adding their picture
   assert.doesNotMatch(none, /undefined|NaN|\n{3}/);
 });
