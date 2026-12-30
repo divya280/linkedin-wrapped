@@ -33,8 +33,8 @@ adds connections, posts, comments and reactions.
 ## Privacy
 
 - Everything runs in your browser. Your data isn't sent anywhere unless you share a card yourself.
-- The website counts visits with Vercel Web Analytics, which sees things like the page, country and browser.
-  It never gets your name, numbers or files. Opening `index.html` yourself counts nothing.
+- The website counts visits, and how many people make or share cards, with Vercel Web Analytics. It sees things
+  like the page, country and browser. It never gets your name, numbers or files. Opening `index.html` yourself counts nothing.
 - Themes other than Classic download their fonts from Google Fonts when you open the theme choice. Google
   sees a normal page request, never your data. Without a connection, the cards use your device's fonts.
 - A theme you make is remembered in your browser. So is its background photo, which never leaves your device

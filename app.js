@@ -59,6 +59,18 @@
     return isSample ? { ...SAMPLE, year: d.year, name: exampleOnly ? SAMPLE.name : d.name || SAMPLE.name } : d;
   }
 
+  // ---------- Counting ----------
+  // The website counts how many people make and share cards, as visits to a made-up page.
+  // Only that page name is sent, never anything about the person. Without the script that
+  // build.cjs adds, window.va doesn't exist and nothing is counted.
+
+  const counted = new Set();
+  function count(path) {
+    if (isSample || counted.has(path)) return; // once per visit, and not for the example
+    counted.add(path);
+    window.va?.("pageview", { path });
+  }
+
   // ---------- Captions ----------
   // People can reword a card's caption in any theme. The numbers always come from their data.
 
@@ -435,7 +447,7 @@
 
   async function startSharing() {
     $("share").disabled = $("share-go").disabled = true;
-    try { await shareNow(); }
+    try { await shareNow(); count("/shared"); }
     catch (error) {
       if (error.name !== "AbortError") { // AbortError: closed the share menu
         console.warn("Sharing failed:", error.message);
@@ -523,6 +535,7 @@
     if (theme !== name) return; // changed again while the fonts loaded
     if ($("wrapped").hidden) history.pushState({ step: "cards" }, "");
     showStep("cards");
+    count("/made-cards");
   }
 
   // Page colours behind the cards: background, then text.
