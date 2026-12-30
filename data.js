@@ -25,7 +25,26 @@
     return m && Object.hasOwn(CSV_FILES, m[1]) ? CSV_FILES[m[1]] : null;
   }
 
+  // Far above any real export, so a file made to be huge is refused instead of freezing the page.
+  const MAX_FILE = 100e6, MAX_ALL = 400e6;
+  const tooBig = () => new Error("this file is too large to read");
+
+  // Unpacks a file, and stops as soon as it grows past the limit, whatever size it claimed to be.
+  async function unpack(body) {
+    const reader = body.stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader(), parts = [];
+    let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return new Blob(parts);
+      size += value.length;
+      if (size > MAX_FILE) { reader.cancel().catch(() => {}); throw tooBig(); }
+      parts.push(value);
+    }
+  }
+
   // ---------- ZIP (also used for .xlsx, which is a ZIP) ----------
+
+  const DAMAGED = "this file is damaged";
 
   async function readZip(blob) {
     const tailStart = Math.max(0, blob.size - 65557);
@@ -49,6 +68,7 @@
       entries.set(name, {
         method: dir.getUint16(p + 10, true),
         size: dir.getUint32(p + 20, true),
+        full: dir.getUint32(p + 24, true),
         offset: dir.getUint32(p + 42, true),
       });
       p += 46 + nameLength + dir.getUint16(p + 30, true) + dir.getUint16(p + 32, true);
@@ -64,9 +84,10 @@
         const head = new DataView(await blob.slice(entry.offset, entry.offset + 30).arrayBuffer());
         const from = entry.offset + 30 + head.getUint16(26, true) + head.getUint16(28, true);
         const body = blob.slice(from, from + entry.size);
-        if (entry.method === 0) return body;
-        if (entry.method !== 8) throw new Error("this ZIP uses a format I can't read");
-        return new Response(body.stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob();
+        if (entry.method !== 0 && entry.method !== 8) throw new Error("this ZIP uses a format I can't read");
+        const full = entry.method === 0 ? body : await unpack(body);
+        if (entry.full && entry.full !== full.size) throw new Error(DAMAGED);
+        return full;
       },
     };
   }
@@ -75,20 +96,31 @@
 
   function parseCsv(text) {
     const rows = [];
-    let row = [], cell = "", quoted = false;
-    text = text.replace(/^\uFEFF/, "");
-    for (let i = 0; i < text.length; i++) {
-      const c = text[i];
-      if (quoted) {
-        if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
-        else if (c === '"') quoted = false;
-        else cell += c;
-      } else if (c === '"' && cell === "") quoted = true;
-      else if (c === ",") { row.push(cell); cell = ""; }
-      else if (c === "\n") { row.push(cell.replace(/\r$/, "")); rows.push(row); row = []; cell = ""; }
-      else cell += c;
+    let row = [], i = text.startsWith("\uFEFF") ? 1 : 0;
+    while (i < text.length) {
+      let cell = "";
+      if (text[i] === '"') { // a quoted cell, where "" stands for one quote
+        for (i++; ;) {
+          const quote = text.indexOf('"', i), end = quote < 0 ? text.length : quote;
+          cell += text.slice(i, end);
+          i = end + 1;
+          if (text[i] !== '"' || quote < 0) break;
+          cell += '"';
+          i++;
+        }
+      }
+      const from = i;
+      while (i < text.length && text[i] !== "," && text[i] !== "\n") i++;
+      cell += text.slice(from, i);
+      if (text[i] === ",") {
+        row.push(cell);
+        i++;
+        if (i >= text.length) row.push(""); // the file ends with an empty cell
+        else continue;
+      } else { row.push(cell.replace(/\r$/, "")); i++; }
+      rows.push(row);
+      row = [];
     }
-    if (cell || row.length) { row.push(cell.replace(/\r$/, "")); rows.push(row); }
     return rows;
   }
 
@@ -133,6 +165,7 @@
         for (const c of (r[1] || "").matchAll(/<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g)) {
           const ref = /\br="([A-Z]+)/.exec(c[1]);
           const col = ref ? [...ref[1]].reduce((n, l) => n * 26 + l.charCodeAt(0) - 64, 0) - 1 : cells.length;
+          if (col >= 16384) throw new Error(DAMAGED); // Excel's own limit
           const type = (/\bt="(\w+)"/.exec(c[1]) || [])[1];
           const value = (/<(?:\w+:)?v>([\s\S]*?)<\/(?:\w+:)?v>/.exec(c[2] || "") || [])[1] || "";
           cells[col] = type === "s" ? strings[+value] ?? ""
@@ -230,6 +263,21 @@
     return best;
   }
 
+  // What makes two rows the same thing. Without this, the whole row is compared.
+  const SAME = { connections: "url", posts: "sharelink" };
+
+  // Joins two lists that may overlap, such as an older and a newer export. Rows in both count once,
+  // the newer row wins, and rows repeated inside one file stay repeated.
+  function join(older, newer, kind) {
+    const key = (r) => (SAME[kind] && r[SAME[kind]]) || JSON.stringify(r), left = new Map();
+    for (const r of newer) left.set(key(r), (left.get(key(r)) || 0) + 1);
+    return [...newer, ...older.filter((r) => {
+      const n = left.get(key(r)) || 0;
+      left.set(key(r), n - 1);
+      return n <= 0;
+    })];
+  }
+
   // Adds newly read rows. Daily figures from several exports are combined, one row per day.
   function merge(into, found) {
     for (const [kind, rows] of Object.entries(found)) {
@@ -243,32 +291,45 @@
         into[kind] = [...posts.values()];
       } else if (kind === "reach" || kind === "audience") {
         into[kind] = [...(into[kind] || []), ...rows];
-      } else into[kind] = rows;
+      } else if (kind === "profile") into[kind] = rows;
+      else into[kind] = join(into[kind] || [], rows, kind);
     }
     return into;
   }
 
+  // Errors made here are plain ones with a message. The browser's own are unclear or empty.
+  const reason = (error) => (error.constructor === Error && error.message) || DAMAGED;
+
   // Reads any mix of ZIP, Excel and CSV files, including Excel files and ZIPs inside a ZIP.
   // One bad file doesn't stop the others. Returns { data, errors }.
-  async function readFiles(files, depth = 0) {
+  async function readFiles(files, depth = 0, used = { size: 0 }) {
     const data = {}, errors = [];
     for (const file of files) {
       const name = file.name.split("/").pop();
       const spec = csvSpec(name);
       try {
+        if (spec && file.size > MAX_FILE) throw tooBig();
         if (spec) merge(data, { [spec.kind]: readCsv(spec, await file.text()) });
         else if (/\.(zip|xlsx)$/i.test(name) && !name.startsWith("~$")) {
           const zip = await readZip(file);
           if (zip.names.includes("xl/workbook.xml")) merge(data, await readAnalytics(zip));
           else if (depth < 3) {
             const inside = zip.names.filter((n) => csvSpec(n) || (/\.(zip|xlsx)$/i.test(n) && !n.startsWith("__MACOSX")));
-            const inner = await readFiles(await Promise.all(inside.map(async (n) => new File([await zip.blob(n)], n))), depth + 1);
-            merge(data, inner.data);
-            errors.push(...inner.errors);
+            for (const n of inside) {
+              // A damaged file inside the ZIP doesn't stop the others.
+              try {
+                const blob = await zip.blob(n);
+                used.size += blob.size;
+                if (used.size > MAX_ALL) throw tooBig();
+                const inner = await readFiles([new File([blob], n)], depth + 1, used);
+                merge(data, inner.data);
+                errors.push(...inner.errors);
+              } catch (error) { errors.push(`${n.split("/").pop()}: ${reason(error)}`); }
+            }
           }
         }
       } catch (error) {
-        errors.push(`${name}: ${error.message}`);
+        errors.push(`${name}: ${reason(error)}`);
       }
     }
     return { data, errors };
@@ -276,7 +337,28 @@
 
   // ---------- Yearly totals ----------
 
-  const toNumber = (v) => Number(String(v ?? "").replace(/[,\s]/g, "")) || 0;
+  // 1.234.567 is how some countries write 1,234,567.
+  const DOTTED = /^\d{1,3}(\.\d{3})+$/;
+  const toNumber = (v) => {
+    const s = String(v ?? "").trim();
+    return Number(s.replace(DOTTED.test(s) ? /\./g : /[,\s]/g, "")) || 0;
+  };
+
+  // A number typed by hand: 12500, 12,500, 12.500 or 12.5k. Gives 0 for a blank and NaN for anything unclear.
+  function parseCount(value) {
+    const s = value.trim().replace(/(\d)\s+(?=\d{3})/g, "$1").toLowerCase();
+    if (!s) return 0;
+    const short = /^(\d+(?:[.,]\d{1,2})?)\s*([km])$/.exec(s);
+    if (short) return Math.round(Number(short[1].replace(",", ".")) * (short[2] === "k" ? 1e3 : 1e6));
+    if (!/^\d+$|^\d{1,3}(,\d{2,3})*,\d{3}$/.test(s) && !DOTTED.test(s)) return NaN;
+    return Math.min(1e12, Number(s.replace(/[.,]/g, "")));
+  }
+
+  // Excel can keep 68% as 0.68.
+  const percent = (v) => {
+    const p = parseFloat(v) || 0;
+    return Math.round(p > 0 && p < 1 && !/%/.test(v) ? p * 100 : p);
+  };
 
   function byMonth(rows, year, valueOf) {
     const months = Array(12).fill(0);
@@ -318,7 +400,7 @@
     if (post) {
       out.topPost = {
         date: post.date, impressions: toNumber(post.impressions), reactions: toNumber(post.reactions), comments: toNumber(post.comments),
-        outside: parseInt(post["impressions (out-of-network)"], 10) || 0,
+        outside: Math.min(100, percent(post["impressions (out-of-network)"])),
       };
     }
     const reach = periodFor(raw.reach, year);
@@ -328,7 +410,7 @@
       // LinkedIn lists the biggest group first.
       out.audience = ["location", "industry", "seniority"].flatMap((group) => {
         const row = audience.rows.find((r) => r["top demographics"].toLowerCase() === group);
-        return row ? [{ group, label: row.value, percent: row.percentage }] : [];
+        return row ? [{ group, label: row.value, percent: /^0?\.\d+$/.test(row.percentage) ? `${percent(row.percentage)}%` : row.percentage }] : [];
       });
     }
     if (raw.followers) out.followers = sum(byMonth(raw.followers, year, (r) => toNumber(r["new followers"])));
@@ -339,7 +421,8 @@
     }
     if (raw.courses) {
       const day = (r) => r.date.m * 100 + r.date.d;
-      const mine = raw.courses.filter((r) => r.date.y === year).sort((a, b) => day(b) - day(a));
+      // The list also has single videos, which aren't courses.
+      const mine = raw.courses.filter((r) => r.date.y === year && !/video/i.test(r["content type"] || "")).sort((a, b) => day(b) - day(a));
       out.courses = mine.length;
       out.courseTitles = mine.slice(0, 4).map((r) => r["content title"]);
     }
@@ -352,5 +435,5 @@
     return out;
   }
 
-  globalThis.WrappedData = { MONTHS, readFiles, merge, summarize, parseCsv, parseDate, isDayFirst, table };
+  globalThis.WrappedData = { MONTHS, readFiles, merge, summarize, parseCount, parseCsv, parseDate, isDayFirst, table };
 })();

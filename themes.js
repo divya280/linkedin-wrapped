@@ -7,7 +7,8 @@
 const M = globalThis.WrappedData.MONTHS;
 const WrappedSvg = globalThis.WrappedSvg;
 const n = v => Math.round(v).toLocaleString('en');
-const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+// Leaves out invisible control characters, which would stop the whole card from being drawn.
+const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 // Measures text. Without a browser (in tests) a rough guess is enough.
 const pen = globalThis.document ? document.createElement('canvas').getContext('2d') : null;
 const wide = (s, size, f, w) => { if (!pen) return s.length*size*.55; pen.font = `${w} ${size}px ${f}`; return pen.measureText(s).width; };
@@ -88,7 +89,7 @@ const LOOKS = {
 const oneOf = list => v => list.includes(v), hex = v => /^#[0-9a-f]{6}$/i.test(v), within = (a, b) => v => v !== '' && +v >= a && +v <= b;
 const RULES = { title: v => typeof v === 'string', font: oneOf(Object.keys(FONTS)), small: oneOf(['Same', ...Object.keys(FONTS)]), bg: hex, bg2: hex, fg: hex, hi: hex,
   pattern: oneOf(PATTERNS), shape: oneOf(Object.keys(SHAPES)), icon: oneOf(Object.keys(ICONS)), layout: oneOf(LAYOUTS), frame: oneOf(FRAMES), back: oneOf(BACKS), way: oneOf(WAYS), change: oneOf(CHANGES), motion: oneOf(MOTIONS), pace: oneOf(Object.keys(PACES)),
-  tint: within(40,95), strength: within(0,100), scale: within(100,300), emoji: v => typeof v === 'string' && v.length <= 24,
+  tint: within(40,95), strength: within(0,100), scale: within(100,300), emoji: v => typeof v === 'string' && v.length <= 24 && !/\p{N}/u.test(v),
   words: v => !!v && typeof v === 'object' && Object.entries(v).every(([k,w]) => (Object.hasOwn(WORDS, k) || k === 'people' || k === 'end') && typeof w === 'string') };
 const isValid = s => !!s && Object.entries(RULES).every(([k, ok]) => Object.hasOwn(s, k) && ok(s[k]));
 // Fills in anything missing or wrong, so a theme saved by an older version still opens.

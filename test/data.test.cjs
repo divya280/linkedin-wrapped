@@ -6,7 +6,7 @@ require("../data.js");
 require("../pdf.js");
 require("../themes.js");
 require("../cards.js");
-const { readFiles, merge, summarize, parseCsv, parseDate, isDayFirst } = globalThis.WrappedData;
+const { readFiles, merge, summarize, parseCount, parseCsv, parseDate, isDayFirst } = globalThis.WrappedData;
 
 const read = async (...files) => (await readFiles(files)).data;
 
@@ -270,3 +270,48 @@ test("every theme: a caption can be changed on every card, and no number changes
   assert.deepEqual(["99,999 views", "My 2026", "Top \u0661\u0662", "in 20260", "41% up", "2026, done"].map((s) => noNumbers(s, 2026)), [" views", "My 2026", "Top ", "in ", " up", "2026, done"]);
 });
 
+test("files of the same kind are joined, and rows in both count once", async () => {
+  const shares = (...rows) => ["Date,ShareLink", ...rows].join("\n");
+  const two = await read(new File([shares("2026-01-01,a", "2026-01-02,b")], "Shares.csv"), new File([shares("2026-01-02,b", "2026-02-01,c")], "Shares (1).csv"));
+  assert.equal(summarize(two, 2026).posts, 3);
+  const people = (company) => `First Name,URL,Company,Connected On\nA,http://x/1,${company},05 Jan 2026\n`;
+  const moved = summarize(await read(new File([people("Old")], "Connections.csv"), new File([people("New")], "Connections (1).csv")), 2026);
+  assert.deepEqual([moved.connections, moved.companies], [1, [{ label: "New", count: 1 }]]);
+  const same = summarize(await read(new File(["Date,Type\n2026-01-01,LIKE\n2026-01-01,LIKE\n"], "Reactions.csv")), 2026);
+  assert.equal(same.reactions, 2);
+});
+
+test("numbers typed by hand", () => {
+  assert.deepEqual(["", " 7 ", "12500", "12,500", "1,23,456", "12.500", "12 500", "12.5k", "2M"].map(parseCount), [0, 7, 12500, 12500, 123456, 12500, 12500, 12500, 2000000]);
+  for (const bad of ["abc", "-5", "1.5", "1e3", "12 fans"]) assert.ok(Number.isNaN(parseCount(bad)), bad);
+});
+
+test("a damaged or huge file inside a ZIP is reported and the rest is still read", async () => {
+  const good = { "Shares.csv": "Date,ShareLink\n2026-01-01,a\n", "Comments.csv": "Date,Message\n" + "2026-01-01,hello there\n".repeat(50) };
+  const broken = zip(good), at = broken.indexOf("Comments.csv") + 12;
+  broken.fill(0xff, at, at + 8);
+  const { data, errors } = await readFiles([new File([broken], "x.zip")]);
+  assert.equal(data.posts.length, 1);
+  assert.deepEqual(errors, ["Comments.csv: this file is damaged"]);
+  const huge = await readFiles([new File([zip({ "Shares.csv": Buffer.alloc(101e6, 97) })], "h.zip")]);
+  assert.deepEqual(huge.errors, ["Shares.csv: this file is too large to read"]);
+  const wide = await readFiles([new File([zip({ "xl/workbook.xml": "", "xl/worksheets/sheet1.xml": '<row><c r="ZZZZZZ1"><v>1</v></c></row>' })], "w.xlsx")]);
+  assert.deepEqual(wide.errors, ["w.xlsx: this file is damaged"]);
+});
+
+test("videos aren't counted as courses, and percentages work in either form", async () => {
+  const learning = "Content Title,Content Type,Content Last Watched Date (if viewed)\nC,Course,2026-01-05\nV,Video,2026-01-05\n";
+  assert.equal(summarize(await read(new File([learning], "Learning.csv")), 2026).courses, 1);
+  const outside = (v) => summarize({ postStats: [{ date: { y: 2026, m: 1, d: 1 }, impressions: "10", "impressions (out-of-network)": v }] }, 2026).topPost.outside;
+  assert.deepEqual(["0.68", "68%", "68", "", undefined].map(outside), [68, 68, 68, 0, 0]);
+});
+
+test("invisible characters are left out, and an emoji can't be a number", () => {
+  const { NAMES, START, build, isValid } = globalThis.WrappedThemes;
+  for (const theme of Object.keys(NAMES).filter((t) => t !== "classic")) {
+    for (const card of build({ name: "A\u0001B\u000b\uffff", year: 2026, posts: 3, companies: [{ label: "C\u0000o", count: 2 }] }, theme, START)) {
+      assert.doesNotMatch(card.svg("x"), /[\u0000-\u0008\u000b\u000c\u000e-\u001f\uffff]/, theme);
+    }
+  }
+  assert.ok(isValid({ ...START, emoji: "\u{1F680}" }) && !isValid({ ...START, emoji: "9" }));
+});

@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const { readFiles, merge, summarize } = globalThis.WrappedData;
+  const { readFiles, merge, summarize, parseCount } = globalThis.WrappedData;
   const { W, H, build, draw } = globalThis.WrappedCards;
   const Themes = globalThis.WrappedThemes;
   const { makePdf } = globalThis.WrappedPdf;
@@ -42,11 +42,12 @@
   const defaultYear = new Date().getMonth() === 0 ? thisYear - 1 : thisYear;
   for (let y = thisYear; y > thisYear - 10; y--) form.year.add(new Option(y, y, y === defaultYear, y === defaultYear));
 
-  const numberIn = (name) => Math.min(1e12, Math.floor(Number(form[name].value.replace(/[,\s]/g, "")) || 0));
+  const numberIn = (name) => parseCount(form[name].value) || 0;
+  const nameIn = () => Themes.noNumbers(form.name.value, +form.year.value).trim(); // a name can't add a number either
 
   function current() {
-    const d = { name: form.name.value.trim(), year: +form.year.value, viewsPeriod: form.viewsPeriod.value };
-    for (const n of NUMBERS) d[n] = Math.max(0, numberIn(n));
+    const d = { name: nameIn(), year: +form.year.value, viewsPeriod: form.viewsPeriod.value };
+    for (const n of NUMBERS) d[n] = numberIn(n);
     // Monthly charts only fit the number if the user hasn't changed it by hand.
     if (fromFiles.impressions === d.impressions) d.impressionsByMonth = fromFiles.impressionsByMonth;
     if (fromFiles.connections === d.connections) {
@@ -69,11 +70,19 @@
       captions[name] = Object.fromEntries(pairs.map(([key, words]) => [key, words.slice(0, 40)]));
     }
   } catch { captions = {}; }
+  // Captions tried out on the example cards, which never reach someone's own cards.
+  let exampleCaptions = {};
+
+  function withTrial(look, words) {
+    if (!isSample || !exampleCaptions.custom) return look;
+    const { cover = look.title, ...rest } = words(exampleCaptions.custom);
+    return { ...look, title: cover, words: { ...look.words, ...rest } };
+  }
 
   function cardsFor(name, look = custom) {
     const d = current(), words = (all) => Object.fromEntries(Object.entries(all).map(([k, v]) => [k, Themes.noNumbers(v, d.year)]));
-    if (name === "custom") return Themes.build(d, name, { ...look, title: Themes.noNumbers(look.title, d.year), words: words(look.words) });
-    d.captions = words(captions[name] || {});
+    if (name === "custom") return Themes.build(d, name, withTrial({ ...look, title: Themes.noNumbers(look.title, d.year), words: words(look.words) }, words));
+    d.captions = words((isSample ? exampleCaptions : captions)[name] || {});
     return name === "classic" ? build(d) : Themes.build(d, name);
   }
 
@@ -145,10 +154,16 @@
   // ---------- Editing a caption ----------
 
   const captionForm = $("caption-form"), captionBox = $("caption");
-  const savedCaption = () => (theme === "custom" ? (cards[index].key === "cover" ? custom.title : custom.words[cards[index].key]) : captions[theme]?.[cards[index].key]) || "";
+  const savedCaption = () => (isSample && (theme !== "custom" || cards[index].key in (exampleCaptions.custom || {})) ? exampleCaptions[theme]?.[cards[index].key]
+    : theme === "custom" ? (cards[index].key === "cover" ? custom.title : custom.words[cards[index].key]) : captions[theme]?.[cards[index].key]) || "";
 
   function setCaption(words) {
     const { key } = cards[index];
+    if (isSample) {
+      exampleCaptions[theme] = { ...exampleCaptions[theme], [key]: words };
+      refresh();
+      return;
+    }
     if (theme !== "custom") captions[theme] = { ...captions[theme], [key]: words };
     else if (key === "cover") custom = { ...custom, title: words };
     else custom = { ...custom, words: { ...custom.words, [key]: words } };
@@ -574,8 +589,12 @@
     e.preventDefault();
     exampleOnly = false;
     refresh();
-    if (isSample) missing("Add your LinkedIn files, or type at least one number.", $("files"));
-    else if (!form.name.value.trim()) missing("Add your name, so it can go on your cards.", form.name);
+    const unclear = NUMBERS.find((n) => Number.isNaN(parseCount(form[n].value)));
+    if (unclear) {
+      $("typed").open = true;
+      missing(`I can't read "${form[unclear].value.trim()}" as a number. Type it like 12500 or 12.5k.`, form[unclear]);
+    } else if (isSample) missing("Add your LinkedIn files, or type at least one number.", $("files"));
+    else if (!nameIn()) missing("Add your name, so it can go on your cards.", form.name);
     else { missing(""); openThemes(); }
   });
   $("example").onclick = () => {
@@ -698,6 +717,7 @@
   function change(values, control) {
     remember(control);
     custom = { ...custom, ...values };
+    delete exampleCaptions.custom; // what is chosen in the theme maker comes first
     if (!control) fillMaker();
     if (!control || control === "motion" || control === "pace") began = performance.now();
     customChanged();
@@ -804,10 +824,10 @@
     if (!name) return;
     if (name.startsWith("word-")) change({ words: { ...custom.words, [name.slice(5)]: value } }, name);
     else if (name === "emoji") {
-      const first = globalThis.Intl?.Segmenter ? [...new Intl.Segmenter().segment(value.trim())].at(-1)?.segment : value.trim();
+      const first = globalThis.Intl?.Segmenter ? [...new Intl.Segmenter().segment(value.replace(/\p{N}/gu, "").trim())].at(-1)?.segment : value.replace(/\p{N}/gu, "").trim();
       change({ emoji: first || "", icon: "Emoji" }, name);
       maker.elements.icon.value = "Emoji";
-      if (first) e.target.value = first;
+      e.target.value = first || "";
     } else change({ [name]: type === "range" ? +value : value }, name);
   });
   maker.addEventListener("submit", (e) => { e.preventDefault(); useTheme("custom"); });
@@ -977,7 +997,8 @@
   form.addEventListener("input", (e) => {
     if (e.target.type === "file") return;
     if (e.target.name === "year") fillFromFiles();
-    missing("");
+    const digits = e.target.name === "name" && Themes.noNumbers(e.target.value, +form.year.value) !== e.target.value.replace(/\s{2,}/g, " ");
+    missing(digits ? "Numbers can't go in your name, so your cards leave them out." : "");
     refresh();
   });
 

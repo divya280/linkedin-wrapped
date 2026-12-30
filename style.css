@@ -256,3 +256,24 @@ footer { max-width: 820px; margin: 0 auto; padding: 0 20px 28px; color: var(--mu
   .stage { flex-wrap: wrap; gap: 12px 16px; }
   .story { order: -1; width: min(100%, calc((100dvh - 322px) * 9 / 16)); margin: 0 calc((100% - min(100%, (100dvh - 322px) * 9 / 16)) / 2); }
 }
+
+/* Short phones: smaller buttons, with the arrows beside the card instead of under it. */
+@media (max-width: 640px) and (max-height: 700px) {
+  #wrapped { gap: 10px; }
+  #wrapped .stage { flex-wrap: nowrap; gap: 8px; }
+  #wrapped .story { order: 0; min-width: 0; width: min(100%, calc((100dvh - 268px) * 9 / 16)); margin: 0; }
+  #wrapped .round { width: 44px; min-height: 44px; }
+  .tool span { width: 42px; height: 42px; }
+  #wrapped .tool { min-width: 64px; }
+}
+/* Phones held sideways: the buttons go beside the card. */
+@media (min-width: 540px) and (max-height: 560px) {
+  #wrapped { display: grid; grid-template: "top stage form" auto "top stage tools" auto "top stage note" auto / 48px minmax(0, 1fr) clamp(220px, 37vw, 320px); align-content: center; align-items: center; gap: 8px 14px; padding: 10px 14px; }
+  .top { grid-area: top; align-self: start; }
+  #wrapped .stage { grid-area: stage; flex-wrap: nowrap; gap: 10px; }
+  #wrapped .story { order: 0; min-width: 0; width: min(100%, calc((100dvh - 44px) * 9 / 16)); margin: 0; }
+  #caption-form { grid-area: form; }
+  .actions { grid-area: tools; }
+  #note { grid-area: note; }
+  #share { flex: 1 1 100%; margin-left: 0; }
+}
