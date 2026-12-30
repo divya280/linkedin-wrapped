@@ -5,7 +5,7 @@
   const W = 1080, H = 1920, M = 90;
   const FONT = '"Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif';
   const INK = "#10243e", CREAM = "#fbf4e4", TOMATO = "#ee6a4a", BUTTER = "#f6d066", MINT = "#b9e0cd", BLUE = "#2450c8";
-  const MONTHS = globalThis.WrappedData.MONTHS;
+  const { MONTHS, periodText } = globalThis.WrappedData;
 
   const fmt = (n) => Math.round(n).toLocaleString("en");
   const day = (date) => `${date.d} ${MONTHS[date.m - 1]}`;
@@ -66,6 +66,10 @@
     const add = (key, usual, bg, fg, label, draw) =>
       cards.push({ key, usual, bg, fg, label: mine(key) ? `${mine(key)}. ${label}` : label, draw: (ctx, t) => draw(ctx, t, mine(key) || usual) });
     const year = String(d.year);
+    // The dates to show when the analytics cover only part of the year.
+    const seenIn = d.impressionsPeriod ? periodText(d.impressionsPeriod) : "";
+    const joinedIn = d.followersPeriod ? periodText(d.followersPeriod) : "";
+    const said = (dates) => (dates ? `, ${dates}` : "");
 
     add("cover", "on LinkedIn", BLUE, CREAM, `${d.name ? d.name + "'s" : "Your"} ${year} on LinkedIn.`, (ctx, t, caption) => {
       ctx.font = `900 640px ${FONT}`;
@@ -82,10 +86,11 @@
     });
 
     if (d.impressions) {
-      add("seen", "Your posts were seen", TOMATO, INK, `Your posts were seen ${fmt(d.impressions)} ${plural(d.impressions, "time", "times")}.`, (ctx, t, caption) => {
+      add("seen", "Your posts were seen", TOMATO, INK, `Your posts were seen ${fmt(d.impressions)} ${plural(d.impressions, "time", "times")}${said(seenIn)}.`, (ctx, t, caption) => {
         wrapped(ctx, caption, M, 330, 88, { weight: 400 });
         text(ctx, fmt(d.impressions * t), M, 660, 300, { weight: 900, like: fmt(d.impressions) });
         text(ctx, plural(d.impressions, "time", "times"), M, 780, 88, { weight: 400 });
+        if (seenIn) text(ctx, seenIn, M, 870, 52, { weight: 600 });
         if (d.impressionsByMonth) {
           const best = MONTHS[d.impressionsByMonth.indexOf(Math.max(...d.impressionsByMonth))];
           text(ctx, `${best} was your biggest month`, M, 1010, 52, { weight: 600 });
@@ -149,7 +154,7 @@
 
     if (d.engagements) {
       const best = d.bestDay;
-      add("engage", "People responded", BLUE, CREAM, `Your posts got ${fmt(d.engagements)} ${plural(d.engagements, "engagement", "engagements")}.${best ? ` Your best day was ${day(best.date)}, with ${fmt(best.impressions)} impressions.` : ""}`, (ctx, t, caption) => {
+      add("engage", "People responded", BLUE, CREAM, `Your posts got ${fmt(d.engagements)} ${plural(d.engagements, "engagement", "engagements")}${said(seenIn)}.${best ? ` Your best day was ${day(best.date)}, with ${fmt(best.impressions)} impressions.` : ""}`, (ctx, t, caption) => {
         text(ctx, caption, M, 330, 88, { weight: 400 });
         // A speech bubble that pops up from its tail
         ctx.save();
@@ -163,7 +168,8 @@
         ctx.fill();
         ctx.fillStyle = INK;
         text(ctx, fmt(d.engagements * t), M + 60, 780, 290, { weight: 900, width: W - 2 * M - 120, like: fmt(d.engagements) });
-        text(ctx, plural(d.engagements, "engagement", "engagements"), M + 60, 900, 80, { weight: 600 });
+        text(ctx, plural(d.engagements, "engagement", "engagements"), M + 60, 890, 80, { weight: 600 });
+        if (seenIn) text(ctx, seenIn, M + 60, 960, 48, { weight: 600, width: W - 2 * M - 120 });
         ctx.restore();
         if (best) {
           ctx.fillStyle = CREAM;
@@ -300,7 +306,7 @@
     }
 
     if (d.followers) {
-      add("people", "", BLUE, CREAM, `${fmt(d.followers)} new ${plural(d.followers, "follower", "followers")} joined you.`, (ctx, t, caption) => {
+      add("people", "", BLUE, CREAM, `${fmt(d.followers)} new ${plural(d.followers, "follower", "followers")} joined you${said(joinedIn)}.`, (ctx, t, caption) => {
         if (caption) text(ctx, caption, M, 220, 80, { weight: 400 });
         // Steps climbing up
         for (let i = 0; i < 7; i++) {
@@ -311,6 +317,7 @@
         ctx.fillStyle = CREAM;
         text(ctx, `+${fmt(d.followers * t)}`, M, 1440, 270, { weight: 900, like: `+${fmt(d.followers)}` });
         text(ctx, `new ${plural(d.followers, "follower", "followers")}`, M, 1570, 100, { weight: 400 });
+        if (joinedIn) text(ctx, joinedIn, M, 1660, 52, { weight: 600 });
       });
     }
 
@@ -342,12 +349,14 @@
       ["follows", plural(d.follows, "company followed", "companies followed")],
     ].filter(([k]) => d[k]).slice(0, 5);
     if (facts.length) {
-      add("end", `${year} on LinkedIn`, CREAM, INK, `${year} in short: ${facts.map(([k, l]) => `${fmt(d[k])} ${l}`).join(", ")}.`, (ctx, t, caption) => {
+      const dates = (d.impressions && seenIn) || (d.followers && joinedIn);
+      add("end", `${year} on LinkedIn`, CREAM, INK, `${year} in short: ${facts.map(([k, l]) => `${fmt(d[k])} ${l}`).join(", ")}.${dates ? ` Analytics cover ${dates}.` : ""}`, (ctx, t, caption) => {
         ctx.fillStyle = BLUE;
         ctx.fillRect(0, 0, W, 520);
         ctx.fillStyle = CREAM;
         text(ctx, d.name || "My year", M, 290, 100);
         text(ctx, caption, M, 410, 80, { weight: 300 });
+        if (dates) text(ctx, `Analytics: ${dates}`, M, 480, 44, { weight: 600 });
         ctx.globalAlpha = t;
         facts.forEach(([k, l], i) => {
           const y = 720 + i * 220;
@@ -378,14 +387,15 @@
   function postText(d) {
     const count = (n, one, many) => `${fmt(n)} ${plural(n, one, many)}`;
     const posts = d.posts && count(d.posts, "post", "posts");
+    const over = d.impressionsPeriod ? ` from ${periodText(d.impressionsPeriod)}` : "", joined = d.followersPeriod ? ` from ${periodText(d.followersPeriod)}` : "";
     const grew = [
-      d.followers && `gained ${count(d.followers, "follower", "followers")}`,
+      d.followers && `gained ${count(d.followers, "follower", "followers")}${joined}`,
       d.connections && `made ${count(d.connections, "new connection", "new connections")}`,
     ].filter(Boolean).join(" and ");
     const said = [
-      posts && d.impressions ? `I shared ${posts}, with ${count(d.impressions, "view", "views")} across the year.`
+      posts && d.impressions ? `I shared ${posts}, with ${count(d.impressions, "view", "views")}${over || " across the year"}.`
         : posts ? `I shared ${posts}.`
-        : d.impressions && `My posts were seen ${count(d.impressions, "time", "times")}.`,
+        : d.impressions && `My posts were seen ${count(d.impressions, "time", "times")}${over}.`,
       grew && `I ${posts || d.impressions ? "also " : ""}${grew}.`,
       d.courses && `I watched ${count(d.courses, "LinkedIn Learning course", "LinkedIn Learning courses")}.`,
     ].filter(Boolean);

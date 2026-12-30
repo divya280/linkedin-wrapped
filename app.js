@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const { readFiles, merge, summarize, parseCount } = globalThis.WrappedData;
+  const { readFiles, merge, summarize, periodText, parseCount } = globalThis.WrappedData;
   const { W, H, build, draw, postText } = globalThis.WrappedCards;
   const Themes = globalThis.WrappedThemes;
   const { makePdf } = globalThis.WrappedPdf;
@@ -10,7 +10,7 @@
   const NUMBERS = ["impressions", "followers", "views", "connections", "posts", "comments", "reactions"];
   // Only known from files, so they have no box to type in.
   const FROM_FILES = ["invitesSent", "invitesReceived", "courses", "courseTitles", "follows",
-    "reach", "reachPeriod", "topPost", "engagements", "bestDay", "audience"];
+    "reach", "reachPeriod", "topPost", "engagements", "bestDay", "audience", "impressionsPeriod", "followersPeriod"];
 
   const SAMPLE = {
     name: "Asha", impressions: 48210, followers: 312, views: 1284, viewsPeriod: "90",
@@ -49,7 +49,9 @@
     const d = { name: nameIn(), year: +form.year.value, viewsPeriod: form.viewsPeriod.value };
     for (const n of NUMBERS) d[n] = numberIn(n);
     // Monthly charts only fit the number if the user hasn't changed it by hand.
-    if (fromFiles.impressions === d.impressions) d.impressionsByMonth = fromFiles.impressionsByMonth;
+    // A chart of the year says nothing when the file only covers days in one month.
+    const part = fromFiles.impressionsPeriod;
+    if (fromFiles.impressions === d.impressions && !(part && part.from.m === part.to.m)) d.impressionsByMonth = fromFiles.impressionsByMonth;
     if (fromFiles.connections === d.connections) {
       d.connectionsByMonth = fromFiles.connectionsByMonth;
       d.companies = fromFiles.companies;
@@ -935,6 +937,8 @@
     if (raw.invitations && !raw.connections) {
       status("Your ZIP is the first part of your LinkedIn data. Connections, posts and comments come in a second download, which LinkedIn emails you if you asked for the larger archive.");
     }
+    const part = fromFiles.impressionsPeriod || fromFiles.followersPeriod;
+    if (part) status(`Your analytics only cover ${periodText(part)}, so your cards show those dates. For more of the year, export again with the longest period.`);
     if (isSample) status(`Nothing in these files is from ${form.year.value}. Try another year.`, true);
   }
 

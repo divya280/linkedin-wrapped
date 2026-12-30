@@ -278,6 +278,22 @@
     return best;
   }
 
+  // The days that daily figures cover, if they miss part of the year. Up to a week off at either end is fine.
+  function partOf(rows, year) {
+    const days = rows.map((r) => r.date).filter((d) => d.y === year).sort((a, b) => dayNumber(a) - dayNumber(b));
+    if (!days.length) return null;
+    const from = days[0], to = days[days.length - 1];
+    const late = dayNumber(from) - dayNumber({ y: year, m: 1, d: 1 }), early = dayNumber({ y: year, m: 12, d: 31 }) - dayNumber(to);
+    return late > 7 || early > 7 ? { from, to } : null;
+  }
+
+  // "22 to 28 December", or "5 March to 28 December".
+  function periodText({ from, to }) {
+    const end = `${to.d} ${MONTHS[to.m - 1]}`;
+    if (from.m !== to.m) return `${from.d} ${MONTHS[from.m - 1]} to ${end}`;
+    return from.d === to.d ? end : `${from.d} to ${end}`;
+  }
+
   // What makes two rows the same thing. Without this, the whole row is compared.
   const SAME = { connections: "url", posts: "sharelink" };
 
@@ -300,9 +316,13 @@
         const days = new Map([...(into[kind] || []), ...rows].map((r) => [`${r.date.y}-${r.date.m}-${r.date.d}`, r]));
         into[kind] = [...days.values()];
       } else if (kind === "postStats") {
-        // The same post can be in two lists, and only one of them has its reactions.
+        // The same post can be in two lists. "Top posts" only counts views inside the file's period, while
+        // "Most recent posts" has the post's full figures, so the row with more views wins.
         const posts = new Map((into[kind] || []).map((r) => [r["post url"], r]));
-        for (const r of rows) posts.set(r["post url"], { ...posts.get(r["post url"]), ...r });
+        for (const r of rows) {
+          const old = posts.get(r["post url"]);
+          posts.set(r["post url"], old && toNumber(old.impressions) > toNumber(r.impressions) ? { ...r, ...old } : { ...old, ...r });
+        }
         into[kind] = [...posts.values()];
       } else if (kind === "reach" || kind === "audience") {
         into[kind] = [...(into[kind] || []), ...rows];
@@ -408,6 +428,8 @@
       out.impressionsByMonth = byMonth(raw.impressions, year, (r) => toNumber(r.impressions));
       out.impressions = sum(out.impressionsByMonth);
       out.engagements = sum(byMonth(raw.impressions, year, (r) => toNumber(r.engagements)));
+      const part = partOf(raw.impressions, year);
+      if (part) out.impressionsPeriod = part;
       const best = largest(raw.impressions, year);
       if (best) out.bestDay = { date: best.date, impressions: toNumber(best.impressions) };
     }
@@ -428,7 +450,11 @@
         return row ? [{ group, label: row.value, percent: /^0?\.\d+$/.test(row.percentage) ? `${percent(row.percentage)}%` : row.percentage }] : [];
       });
     }
-    if (raw.followers) out.followers = sum(byMonth(raw.followers, year, (r) => toNumber(r["new followers"])));
+    if (raw.followers) {
+      out.followers = sum(byMonth(raw.followers, year, (r) => toNumber(r["new followers"])));
+      const part = partOf(raw.followers, year);
+      if (part) out.followersPeriod = part;
+    }
     if (raw.invitations) {
       const mine = raw.invitations.filter((r) => r.date.y === year);
       out.invitesSent = mine.filter((r) => r.direction.toUpperCase() === "OUTGOING").length;
@@ -450,5 +476,5 @@
     return out;
   }
 
-  globalThis.WrappedData = { MONTHS, readFiles, merge, summarize, parseCount, parseCsv, parseDate, isDayFirst, table };
+  globalThis.WrappedData = { MONTHS, readFiles, merge, summarize, periodText, parseCount, parseCsv, parseDate, isDayFirst, table };
 })();

@@ -331,6 +331,43 @@ test("the post text mentions only the numbers someone has", () => {
   assert.doesNotMatch(none, /undefined|NaN|\n{3}/);
 });
 
+test("a post's full views win over its views in a short period, whichever list comes first", () => {
+  const date = { y: 2026, m: 8, d: 24 }, other = { y: 2026, m: 12, d: 8 };
+  const recent = [{ "post url": "a", date, impressions: "4922", reactions: "133", comments: "2" }, { "post url": "b", date: other, impressions: "1797", reactions: "83", comments: "14" }];
+  const week = [{ "post url": "b", date: other, impressions: "61" }, { "post url": "a", date, impressions: "3" }];
+  for (const lists of [[recent, week], [week, recent], [[...recent, ...week]]]) {
+    const raw = {};
+    for (const postStats of lists) merge(raw, { postStats });
+    assert.deepEqual(summarize(raw, 2026).topPost, { date, impressions: 4922, reactions: 133, comments: 2, outside: 0 });
+  }
+});
+
+test("analytics for part of the year carry their dates onto every card that uses them", () => {
+  const { periodText } = globalThis.WrappedData;
+  const on = (m, d, y = 2026) => ({ date: { y, m, d }, impressions: "10", engagements: "1", "new followers": "2" });
+  const sum = (...rows) => summarize({ impressions: rows, followers: rows }, 2026);
+  const week = sum(on(12, 28), on(12, 22));
+  assert.deepEqual([week.impressionsPeriod, week.followersPeriod].map(periodText), ["22 to 28 December", "22 to 28 December"]);
+  assert.equal(periodText(sum(on(3, 5), on(12, 28)).impressionsPeriod), "5 March to 28 December");
+  assert.equal(periodText(sum(on(3, 5)).impressionsPeriod), "5 March");
+  assert.equal(sum(on(12, 29, 2025), on(1, 1), on(12, 28)).impressionsPeriod, undefined);
+
+  const d = { ...week, name: "Asha", year: 2026 }, { impressionsByMonth, ...noChart } = d;
+  const { build, postText } = globalThis.WrappedCards, { NAMES, build: themed } = globalThis.WrappedThemes;
+  const dated = ["seen", "year", "engage", "people", "end"];
+  for (const data of [d, noChart]) {
+    const decks = [build(data), ...Object.keys(NAMES).filter((t) => t !== "classic").map((t) => themed(data, t))];
+    for (const cards of decks) for (const card of cards) {
+      if (!dated.includes(card.key)) continue;
+      assert.match(card.label, /22 to 28 December/, card.key);
+      if (card.svg) assert.match(card.svg("foot"), /22 to 28 December/, card.key);
+      if (card.svg) assert.doesNotMatch(card.svg("foot"), /this year|across the year/, card.key);
+    }
+  }
+  assert.match(themed(d, "newspaper")[0].svg("foot"), /22 to 28 December/); // its cover has the views on it
+  assert.match(postText(d), /seen 20 times from 22 to 28 December\. I also gained 4 followers from 22 to 28 December\./);
+});
+
 test("connections files in unusual layouts", async () => {
   const note = 'Notes:\n"When exporting your connection data, some emails are missing."\n\n';
   const head = "First Name,URL,Company,Connected On\n", rows = 'A,u1,"Acme, Inc",01 Jan 2026\nB,u2,Beta,05 Mar 2026\n';
