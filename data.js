@@ -9,7 +9,7 @@
   // The only CSV files ever opened, with the columns each must have. Messages are never read.
   // "date" is the column that decides which year a row belongs to.
   const CSV_FILES = {
-    connections: { kind: "connections", date: "connected on", needs: ["company"] },
+    connections: { kind: "connections", date: "connected on", needs: [] },
     shares: { kind: "posts", date: "date", needs: [] },
     comments: { kind: "comments", date: "date", needs: [] },
     reactions: { kind: "reactions", date: "date", needs: [] },
@@ -124,9 +124,10 @@
     return rows;
   }
 
+  const clean = (v) => String(v ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+
   // Finds the header row by its column names, so notes above it are skipped.
   function table(rows, required) {
-    const clean = (v) => String(v ?? "").trim().toLowerCase();
     const at = rows.findIndex((r) => required.every((name) => r.some((v) => clean(v) === name)));
     if (at < 0) return null;
     const header = rows[at].map(clean);
@@ -210,8 +211,22 @@
   // ---------- Reading what the user dropped ----------
 
   function readCsv(spec, text) {
-    const rows = table(parseCsv(text), spec.date ? [spec.date, ...spec.needs] : spec.needs);
-    if (!rows) throw new Error("the columns aren't the ones I expected");
+    if (!text.includes("\n")) text = text.replace(/\r/g, "\n"); // line ends from old Macs
+    const needs = spec.date ? [spec.date, ...spec.needs] : spec.needs;
+    const all = parseCsv(text);
+    let rows = table(all, needs);
+    if (!rows) {
+      // A stray quote in the notes above the table can swallow the header, so look for it line by line.
+      const lines = text.split("\n");
+      const at = lines.findIndex((line) => table(parseCsv(line), needs));
+      if (at >= 0) rows = table(parseCsv(lines.slice(at).join("\n")), needs);
+    }
+    if (!rows) {
+      // Notes are one cell wide, so without a wider row there is no table at all.
+      if (!all.some((r) => r.length > 1)) throw new Error("LinkedIn left this file empty");
+      const lost = needs.filter((name) => !all.some((r) => r.some((v) => clean(v) === name)));
+      throw new Error(`I can't find the column ${(lost.length ? lost : needs).map((n) => `"${n}"`).join(" or ")}`);
+    }
     return spec.date ? dated(rows, spec.date) : rows;
   }
 

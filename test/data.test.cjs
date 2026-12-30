@@ -330,3 +330,20 @@ test("the post text mentions only the numbers someone has", () => {
   assert.doesNotMatch(none, /https?:|\.app\b/); // a link stops people adding their picture
   assert.doesNotMatch(none, /undefined|NaN|\n{3}/);
 });
+
+test("connections files in unusual layouts", async () => {
+  const note = 'Notes:\n"When exporting your connection data, some emails are missing."\n\n';
+  const head = "First Name,URL,Company,Connected On\n", rows = 'A,u1,"Acme, Inc",01 Jan 2026\nB,u2,Beta,05 Mar 2026\n';
+  const load = (text) => readFiles([new File([text], "Connections.csv")]);
+  for (const text of [note + head + rows, note.replace('missing."', "missing.") + head + rows, (note + head + rows).replace(/\n/g, "\r"),
+    (note + head + rows).replace(/\n/g, "\r\n"), note + head.replace("Connected On", "Connected\u00a0On") + rows]) {
+    const { data, errors } = await load(text);
+    assert.deepEqual(errors, []);
+    const s = summarize(data, 2026);
+    assert.deepEqual([s.connections, s.companies.map((c) => c.label)], [2, ["Acme, Inc", "Beta"]]);
+  }
+  const plain = summarize((await load(note + "First Name,URL,Connected On\nA,u1,01 Jan 2026\n")).data, 2026);
+  assert.deepEqual([plain.connections, plain.companies], [1, []]);
+  for (const text of ["", note]) assert.deepEqual((await load(text)).errors, ["Connections.csv: LinkedIn left this file empty"]);
+  assert.deepEqual((await load("Name,Added\nA,B\n")).errors, ['Connections.csv: I can\'t find the column "connected on"']);
+});
