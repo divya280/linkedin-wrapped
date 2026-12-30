@@ -4,7 +4,7 @@ Your year on LinkedIn as story cards, like Spotify Wrapped or GitHub Wrapped.
 
 ## Use it
 
-**[Open LinkedIn Wrapped](https://divya280.github.io/linkedin-wrapped/)**
+**[Open LinkedIn Wrapped](https://linkedin-wrapped-div.vercel.app/)**
 
 There is nothing to install. You can also download this repository and open `index.html` in a browser.
 
